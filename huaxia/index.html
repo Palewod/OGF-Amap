@@ -124,14 +124,14 @@ function block(url){
  if(blocks.size>=48)blocks.delete(blocks.keys().next().value);
  blocks.set(url,p);return p
 }
-for(const [name,length] of Object.entries({"hx":471935,"hx-detail":15189919,"hx-poi":180217})){
+for(const [name,length] of Object.entries({"hx":471935,"hx-poi":181674,"hx-detail":17061615})){
  const key=new URL(name+'.pmtiles',document.baseURI).href;
  protocol.add(new pmtiles.PMTiles({getKey:()=>key,async getBytes(offset,count,signal){
   const end=Math.min(offset+count,length),first=Math.floor(offset/blockSize);
   const bytes=new Uint8Array(end-offset);
   const parts=[];
   for(let i=first;i*blockSize<end;i++){
-   parts.push(block(name+'-'+i+'.bin?v=hx7').then(data=>{
+   parts.push(block(name+'-'+i+'.bin?v=1cc1a8ac93f0f851').then(data=>{
     const start=Math.max(offset,i*blockSize);
     bytes.set(new Uint8Array(data,start-i*blockSize,Math.min(end,(i+1)*blockSize)-start),start-offset)
    }))
@@ -165,4 +165,4 @@ const map=new maplibregl.Map({container:'map',hash:true,...focus,maxZoom:22,canv
 ]}});
 map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
-<script src="fflate.js?v=082"></script><script src="app.js?v=hx7"></script></html>
+<script src="fflate.js?v=082"></script><script src="app.js?v=1cc1a8ac93f0f851"></script></html>

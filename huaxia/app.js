@@ -9,7 +9,7 @@ async function data(file){
  for(let attempt=0;attempt<3;attempt++){
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),18000);
   try{
-   const r=await fetch(file+'.bin?v=hx7',{signal:abort.signal,cache:attempt?'reload':'default'});
+   const r=await fetch(file+'.bin?v=1cc1a8ac93f0f851',{signal:abort.signal,cache:attempt?'reload':'default'});
    if(!r.ok)throw Error(file+' '+r.status);
    const bytes=new Uint8Array(await r.arrayBuffer());
    const raw=bytes[0]===31&&bytes[1]===139?fflate.gunzipSync(bytes):bytes;
