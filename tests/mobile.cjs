@@ -21,6 +21,9 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
  const initial=await p.evaluate(()=>[map.getZoom(),map.getCenter().toArray(),items.length,visualViewport.scale,location.hash]);
  console.log('start',initial,files.length);
  assert(initial[0]>2.8&&initial[0]<4.5);
+ await p.waitForFunction(()=>cityLayout?.length>3);
+ assert(await p.evaluate(()=>items.every((v,i)=>!i||items[i-1][2]<v[2]||
+   (items[i-1][2]===v[2]&&items[i-1][3]>=v[3]))));
  assert(!files.some(f=>/network|stations|transit|hx-detail|hx-poi/.test(f)));
  assert.equal(await p.locator('#stations,#lineNav,#routePick').count(),0);
  const btn=p.locator('#themes');
@@ -39,6 +42,8 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
  await p.waitForFunction(()=>document.querySelector('#stationServices a')||document.querySelector('#stationServices button'),null,{timeout:30000});
  console.log('station',await p.locator('#stationCard').innerText());
  assert(await p.locator('#stationServices a').count()>0);
+ assert(await p.evaluate(()=>document.querySelector('#stationCard').getBoundingClientRect().bottom<=
+  document.querySelector('.maplibregl-ctrl-attrib').getBoundingClientRect().top));
  await p.tap('#stationClose');await p.evaluate(()=>map.jumpTo({center:[141.88905,24.11786]}));
  await p.tap('#layerToggle');await p.tap('#drive');
  await p.waitForFunction(()=>canvasStats.detailedRoads&&canvasStats.zebras>0&&network.tracks.length===0);

@@ -99,11 +99,11 @@ body #themes{font-size:22px}body #north{top:64px}
 
 /* Disable smart double-tap zoom on controls without disabling pinch zoom. */
 button,input,header,aside,footer,nav,dialog,#stationCard,a,.maplibregl-ctrl{touch-action:manipulation}
-#stationCard{position:fixed;z-index:6;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(366px,calc(100% - 32px));background:var(--glass);color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 5px 25px #00112240;border:1px solid var(--rim);backdrop-filter:blur(18px)}
+#stationCard{position:fixed;z-index:6;bottom:max(42px,env(safe-area-inset-bottom));max-height:calc(100vh - 64px);overflow:auto;left:50%;transform:translateX(-50%);width:min(366px,calc(100% - 32px));background:var(--glass);color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 5px 25px #00112240;border:1px solid var(--rim);backdrop-filter:blur(18px)}
 #stationName{margin:4px 40px 12px 0;font-size:18px;overflow-wrap:anywhere}
 #stationKind{font-size:12px;opacity:.8}
 #stationClose{position:absolute;z-index:2;right:8px;top:8px;width:42px;height:42px;font-size:24px}
-#stationServices{overflow:auto;max-height:min(36dvh,300px);font-size:14px;overscroll-behavior:contain}
+#stationServices{overflow:auto;max-height:min(36vh,300px);max-height:min(36dvh,300px);font-size:14px;overscroll-behavior:contain}
 #stationServices>div{display:flex;align-items:baseline;gap:10px;border-top:1px solid var(--rim);padding:10px 0 3px;overflow-wrap:anywhere}
 #stationServices b{padding:3px 7px;border-radius:6px;max-width:38%;flex-shrink:0}
 #stationServices strong{display:block;white-space:normal;padding:0;font-size:14px}
