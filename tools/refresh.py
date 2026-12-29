@@ -23,7 +23,7 @@ def query(name, body, xml=False):
     url = API+'?'+urlencode({'data':f'[out:{fmt}][timeout:300];'+body})
     for attempt in range(3):
         try:
-            subprocess.run(['curl','-fsSL','--compressed','--connect-timeout','30','--max-time','390',
+            subprocess.run(['curl','-fsSL','-4','--compressed','--connect-timeout','30','--max-time','1800' if xml else '600','--speed-time','90','--speed-limit','100',
                             '-A','OGF-Amap/2 (github.com/Palewod/OGF-Amap)',url,'-o',name],check=True)
             if xml:
                 root=ET.parse(path).getroot()
@@ -121,5 +121,6 @@ if __name__=='__main__':
                 print('Local rehearsal only')
         finally:
             os.chdir(ROOT)
+
 
 
