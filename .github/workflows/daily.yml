@@ -11,12 +11,12 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: ogf-refresh
+  group: ogf-refresh-v2
   cancel-in-progress: false
 jobs:
   refresh:
     environment: github-pages
-    runs-on: macos-latest
+    runs-on: ${{ github.event_name == 'push' && 'macos-15-intel' || 'macos-latest' }}
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +42,7 @@ jobs:
         with:
           path: public
       - uses: actions/deploy-pages@v4
+
 
 
 

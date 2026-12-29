@@ -8,12 +8,12 @@ const {chromium}=require('playwright'),assert=require('node:assert'),path=requir
  p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('Failed to load'))errors.push(m.text().slice(0,150))});
  await p.route('https://test.local/**',r=>r.fulfill({path:path.join(__dirname,'..',new URL(r.request().url()).pathname)}));
  await p.goto((process.argv[2]||'https://test.local/index.html')+'?layer=transit#15/9.63999/156.07278/0/48');
- await p.waitForFunction(()=>typeof routeInk==='function'&&network.routes.length);
+ await p.waitForFunction(()=>typeof routeInk==='function'&&Object.keys(network.routes).length);
  for(const dark of [false,true]){
  const report=await p.evaluate(dark=>{
   if((theme==='dark')!==dark)document.querySelector('#themes').click();
   const before=JSON.stringify(network.routes);
-  const inks=network.routes.map(r=>routeInk(r.color,dark));
+  const inks=Object.values(network.routes).map(r=>routeInk(r.color,dark));
   labels();
   return {valid:inks.every(i=>CSS.supports('color',i.color)&&i.opacity>=.84&&i.opacity<=.95)
     &&before===JSON.stringify(network.routes)&&routeInk('#abc',dark).color===routeInk('#aabbcc',dark).color

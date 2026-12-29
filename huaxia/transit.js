@@ -90,10 +90,8 @@ function drawTransit(g,network,choice,X,Y,w,h,z,dark,boxes,seen){
  g.save();g.lineCap=g.lineJoin='round';
  const runs=[],clip=map.getPitch()>0?transitClipper(w,h):p=>[p];
  for(const track of tracks){
-  const ids=track.routes,source=z<10&&track.overview||track.p;
-  const lines=ids.filter(active).filter((id,i,a)=>a.findIndex(k=>routes[k].color===routes[id].color)===i);
-  if(z<15&&lines.length>2)lines.length=2;
-  if(lines.length>4)lines.length=4;
+  const source=track.p,limit=z<15?2:4;
+  const lines=track.lines.length<=limit?track.lines:track.lines.slice(0,limit);
   if(!lines.length)continue;
   for(const p of clip(source)){
    const points=[];
@@ -149,6 +147,7 @@ function drawTransit(g,network,choice,X,Y,w,h,z,dark,boxes,seen){
   labels.push({x,y,stop,line,tram,small})
  }
  for(const {x,y,stop,line,tram,small} of labels){
+  stationHit(stop,x*factor,y*factor);
   if(small){
    g.fillStyle=routeInk(line.color,dark).color;g.strokeStyle=halo;g.lineWidth=1.3;g.beginPath();g.arc(x,y,tram?3.2:4.6,0,Math.PI*2);g.fill();g.stroke()
   }else stationIcon(g,x,y,stop.mode,tram?20:23)
@@ -164,6 +163,7 @@ function drawTransit(g,network,choice,X,Y,w,h,z,dark,boxes,seen){
    const side=u>x?1:-1;
    if(u-half<0||u+half>w||v<10||v>h-(badge?27:10)||boxes.some(([a,b,c])=>Math.abs(a-u)<c+half&&Math.abs(b-v)<21))continue;
    if(labels.some(o=>o.stop!==stop&&Math.abs(o.x-u)<half+(o.small?4:10)&&Math.abs(o.y-v)<(badge?24:13)))continue;
+   stationHit(stop,u*factor,v*factor,half*factor,11*factor);
    boxes.push([u,v,half]);if(badge)boxes.push([u,v+19,half]);
    seen.add(name);g.strokeStyle=halo;g.lineWidth=3.5;g.fillStyle=dark?'#edf5ff':'#404a57';g.strokeText(name,u,v);g.fillText(name,u,v);
    if(badge){

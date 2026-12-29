@@ -70,10 +70,14 @@ function poiRenderer(network){
   return {kind,a,b,name,style,min}
  }).sort((a,b)=>a.min-b.min||Number(!a.name)-Number(!b.name));
  // Road markers share the POI grid and the rail detail scale.
- const rail=(network.stops||[]).map(({p:[a,b],name,mode})=>({
-  a,b,name,mode,style:poiStyles.bus,min:stationZoom(b)
- }));
- const roadRows=rail.concat(rows).sort((a,b)=>a.min-b.min||Number(!a.name)-Number(!b.name));
+ const markers=[];
+ for(const stop of network.stops){
+  const [a,b]=stop.p,mode=stop.mode;
+  if(!transitMode||mode==='bus'||mode==='ferry')
+   markers.push({a,b,stop,name:stop.name,mode,style:poiStyles[mode]||poiStyles.bus,min:mode==='bus'?15.5:stationZoom(b)})
+ }
+ const byZoom=(a,b)=>a.min-b.min||Number(!!b.stop)-Number(!!a.stop)||Number(!a.name)-Number(!b.name);
+ const all=markers.length?markers.concat(rows).sort(byZoom):rows;
  return function(g,X,Y,w,h,z,dark,boxes,seen,l,r,b,t,road=false){
   if(z<12)return;
   const size=Math.max(iconSize*.9,Math.min(iconSize*1.35,iconSize*symbolScale(z))),half=size/2;
@@ -89,7 +93,7 @@ function poiRenderer(network){
   }
   g.save();g.font='600 '+Math.min(14,Math.max(12,12*symbolScale(z)))+'px '+mapTypeface(network.tokyo);
   g.strokeStyle=dark?'#1c2a40':'#fffefa';g.lineWidth=3;g.lineJoin='round';
-  for(const p of road?roadRows:rows){
+  for(const p of all){
    if(p.min>z)break;
    if(p.a<l||p.a>r||p.b<b||p.b>t)continue;
    const x=X(p.a,p.b),y=Y(p.a,p.b);
@@ -98,6 +102,10 @@ function poiRenderer(network){
    const pin={x,y,p};
    cells.set(Math.floor(x/spacing)*10000+Math.floor(y/spacing),pin);
    pins.push(pin);boxes.push([x,y,half+2]);
+   if(p.stop||p.kind==='bus'||p.kind==='ferry'){
+    p.stop??={p:[p.a,p.b],mode:p.kind,name:p.name};
+    stationHit(p.stop,x,y,Math.max(16,half),Math.max(16,half))
+   }
    if(p.mode)stationIcon(g,x,y,p.mode,size,true);else poiIcon(g,x,y,size,p.style)
   }
   for(const {x,y,p} of pins){
@@ -108,6 +116,7 @@ function poiRenderer(network){
    for(const [u,v] of [[x+off,y],[x-off,y],[x,y+half+12],[x,y-half-12]]){
     if(u<k||u>w-k||v<10||v>h-10)continue;
     if(boxes.some(([a,b,c])=>Math.abs(a-u)<k+c&&Math.abs(b-v)<19))continue;
+    if(p.stop)stationHit(p.stop,u,v,k,10);
     g.fillStyle=p.style[dark?2:3];g.strokeText(p.name,u,v);g.fillText(p.name,u,v);
     boxes.push([u,v,k]);seen.add(p.name);break
    }

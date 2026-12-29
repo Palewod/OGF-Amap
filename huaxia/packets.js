@@ -1,0 +1,151 @@
+// A retry budget is shared by all callers for each resource. Abort stale
+// requests when the user leaves the viewport. Never cache a failed promise.
+const dataRequests=new Map();
+async function readBytes(url,signal,check,limit=9000){
+ for(let attempt=0;attempt<3;attempt++){
+  if(signal?.aborted)throw new DOMException('Cancelled','AbortError');
+  const controller=new AbortController(),cancel=()=>controller.abort();
+  signal?.addEventListener('abort',cancel,{once:true});
+  const timeout=setTimeout(cancel,limit+attempt*2000);
+  try{
+   const r=await fetch(url,{signal:controller.signal,cache:attempt?'reload':'default'});
+   if(!r.ok)throw Error('HTTP '+r.status);
+   const bytes=await r.arrayBuffer();
+   return check?check(bytes):bytes
+  }catch(e){
+   if(signal?.aborted)throw new DOMException('Cancelled','AbortError');
+   if(attempt===2)throw Error('Data unavailable: '+url,{cause:e});
+  }finally{clearTimeout(timeout);signal?.removeEventListener('abort',cancel)}
+  await new Promise(ok=>setTimeout(ok,250*(attempt+1)))
+ }
+}
+function data(file,signal){
+ const decode=buffer=>{
+  const b=new Uint8Array(buffer);
+  const raw=b[0]===31&&b[1]===139?fflate.gunzipSync(b):b;
+  return JSON.parse(new TextDecoder().decode(raw))
+ };
+ return readBytes(file+'.bin?v='+dataVersion,signal,decode)
+}
+// Only retain the visible half-degree cells. A contiguous track can occur
+// in two cells, so its snapshot ID is also its de-duplication key.
+let network={tracks:[],stops:[],routes:{}},cellIndex,packetEpoch=0,lastPacketKey='',shapesKey='';
+const packets=new Map();
+let packetTimer=0;
+function packetWindow(){
+ const z=map.getZoom(),need=transitMode&&z>=3;
+ if(!need&&z<14)return [];
+ if(z<9)return ['overview'];
+ const b=map.getBounds(),files=[];
+ for(let x=Math.floor(2*b.getWest());x<=Math.floor(2*b.getEast());x++)
+ for(let y=Math.floor(2*b.getSouth());y<=Math.floor(2*b.getNorth());y++){
+  const k=x+'_'+y,groups=cellIndex?.[k];
+  if(!groups)continue;
+  if(need&&groups.includes('r'))files.push('r-'+k);
+  if(z>=(need?11.5:14)&&groups.includes('s'))files.push('s-'+k);
+  if(z>=14&&groups.includes('a'))files.push('a-'+k)
+ }
+ return files
+}
+function materialize(){
+ const routes={},tracks=[],stops=[],shapes=[],seen=new Set(),areaIds=new Set(),areas=[];
+ for(const [file,obj] of packets){
+  if(file.startsWith('a-')){
+   areas.push(file);
+   for(const [id,ring] of obj)if(!areaIds.has(id)){
+    areaIds.add(id);
+    shapes.push({type:'Feature',id,properties:{},geometry:{type:'Polygon',coordinates:[ring]}})
+   }
+   continue
+  }
+  const [rows,styles]=obj;
+  for(const i in styles){
+   const [mode,color,ref]=styles[i];routes[i]={mode,color,ref}
+  }
+  if(file.startsWith('s-')){
+   for(const [id,x,y,name,mode,ref,ids,terminals] of rows)
+    stops.push({id,p:[x,y],name,mode,ref,routes:ids,terminals,cell:file.slice(2)});
+  }else for(const [id,p,ids] of rows){
+   if(seen.has(id))continue;
+   seen.add(id);
+   let l=Infinity,b=Infinity,r=-Infinity,t=-Infinity;
+   for(let i=0;i<p.length;i+=2){
+    l=Math.min(l,p[i]);r=Math.max(r,p[i]);b=Math.min(b,p[i+1]);t=Math.max(t,p[i+1])
+   }
+   const colors=new Set(),lines=ids.filter(i=>{
+    const color=routes[i].color;
+    if(colors.has(color))return false;
+    colors.add(color);return true
+   });
+   tracks.push({p,lines,box:[l,b,r,t]})
+  }
+ }
+ network={tracks,stops,routes};
+ const key=areas.join('/');
+ if(key!==shapesKey){
+  shapesKey=key;
+  const geo={type:'FeatureCollection',features:shapes};
+  const src=map.getSource('station-shapes');
+  if(src)src.setData(geo);
+  else if(shapes.length){
+   map.addSource('station-shapes',{type:'geojson',data:geo,maxzoom:16});
+   map.addLayer({id:'hx-stations',type:'fill',source:'station-shapes',minzoom:14,paint:{'fill-color':theme==='dark'?'#547fc3':palette['hx-stations'],'fill-opacity':['interpolate',['linear'],['zoom'],14,0,16,.48]}},'stationArea');
+   paints.push(['hx-stations','fill-color','#547fc3'])
+  }
+ }
+ rebuild();labels()
+}
+function requestPackets(force=false){
+ clearTimeout(packetTimer);
+ packetTimer=setTimeout(()=>loadWindow(force),0)
+}
+async function loadWindow(force){
+ const z=map.getZoom();
+ if(z>=9&&(transitMode||z>=14)&&!cellIndex){
+  if(dataRequests.has('index'))return;
+  const job=data('transit/index');
+  dataRequests.set('index',job);
+  try{cellIndex=await job}
+  catch{packetError();return}
+  finally{dataRequests.delete('index')}
+  return loadWindow(true)
+ }
+ const files=packetWindow(),key=files.join('|');
+ if(!force&&key===lastPacketKey)return;
+ lastPacketKey=key;
+ const epoch=++packetEpoch,keep=new Set(files);
+ $('retryTransit').hidden=true;
+ for(const [k,c] of dataRequests)if(k!=='index'&&!keep.has(k)){c.abort();dataRequests.delete(k)}
+ let dirty=false;
+ for(const k of packets.keys())if(!keep.has(k)){packets.delete(k);dirty=true}
+ if(dirty)materialize();
+ const missing=files.filter(f=>!packets.has(f));
+ if(!missing.length)return;
+ let failed=false;
+ async function next(){
+  while(missing.length&&epoch===packetEpoch){
+   const file=missing.shift();
+   let ctrl=dataRequests.get(file);
+   if(!ctrl){
+    ctrl=new AbortController();
+    ctrl.job=data('transit/'+file,ctrl.signal);
+    dataRequests.set(file,ctrl)
+   }
+   try{
+    const payload=await ctrl.job;
+    if(epoch===packetEpoch)packets.set(file,payload)
+   }catch(e){if(!ctrl.signal.aborted)failed=true}
+   finally{if(dataRequests.get(file)===ctrl)dataRequests.delete(file)}
+   if(epoch===packetEpoch){
+    clearTimeout(packetTimerPaint);packetTimerPaint=setTimeout(materialize,30)
+   }
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(4,missing.length)},next));
+ if(epoch===packetEpoch&&failed){lastPacketKey=null;packetError()}
+}
+let packetTimerPaint;
+function packetError(){
+ $('retryTransit').hidden=false;
+ notify('部分交通数据暂不可用，可在图层菜单重试',4500)
+}

@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),assert=require('node:assert'),path=requir
   }
  }
  for(const bearing of [0,65,180])for(const pitch of [0,15,30,40,45,48,60,30,0]){
-  map.jumpTo({pitch,bearing});n=0;max=0;across=0;labels();
+  map.jumpTo({pitch,bearing});n=0;max=0;across=0;paintLabels();
   data.push([bearing,pitch,n,Math.round(max),across])
  }
  return data

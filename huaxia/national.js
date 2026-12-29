@@ -27,14 +27,15 @@ function nationalLayers(){
  for(const layer of ['poi','place','transportation_name'])add(layer,layer,layer==='transportation_name'?'line':'circle','#ffffff','#ffffff',layer==='place'?7:13,null,{[layer==='transportation_name'?'line-opacity':'circle-opacity']:0});
  return layers
 }
-const nationwide={type:'vector',tiles:['https://ogfvector.infinatio.us/data/openmaptiles/{z}/{x}/{y}.pbf'],bounds:[139.612,2.983,167.116,37.289],minzoom:5,maxzoom:14,attribution:'<a href="https://ogfvector.infinatio.us/">OGF Vector</a>'};
+const nationwide={type:'vector',tiles:['ogfbase://tiles/{z}/{x}/{y}.pbf'],bounds:[139.612,2.983,167.116,37.289],minzoom:5,maxzoom:14,attribution:'<a href="https://ogfvector.infinatio.us/">OGF Vector</a>'};
 const category={restaurant:'food',fast_food:'food',cafe:'coffee',pub:'bar',bar:'bar',bus_stop:'bus',bus_station:'bus',ferry_terminal:'ferry',airport:'airport',aerodrome:'airport',university:'school',college:'school',kindergarten:'school',pharmacy:'medical',clinic:'medical',doctors:'medical',supermarket:'shop',mall:'shop',department_store:'shop',convenience:'shop',post_office:'post',attraction:'sight',stadium:'sport',toilets:'toilet'};
-function nationalPoints(unique,query,z){
+function nationalPoints(unique,query,z,bounds){
  const keys=new Set(),key=([k,x,y,n])=>[k,n,Math.round(x/80),Math.round(y/80)].join('/');
  for(const p of unique.values())keys.add(key(p));
  for(const f of query('poi',nation)){
   if(f.geometry.type!=='Point')continue;
   const p=f.properties,[x,y]=f.geometry.coordinates;
+  if(!bounds.contains([x,y]))continue;
   const k=[p.subclass,p.class].map(v=>category[v]||v).find(v=>Object.hasOwn(poiStyles,v));
   if(!k||z<poiStyles[k][0])continue;
   const row=[k,x*1e6,y*1e6,p['name:zh']||p.name||''],id=key(row);
@@ -64,7 +65,7 @@ function nationalBuildings(){
 function preferDetailedBuildings(map){
  let pending,last='';
  function update(){
-  if(map.isMoving()||map.getZoom()<14)return;
+  if(!map.getLayer('hx-buildings')||map.isMoving()||map.getZoom()<14)return;
   const bins=new Map(),hidden=new Set();
   function center(f){
    const g=f.geometry,ring=g.type==='Polygon'?g.coordinates[0]:g.coordinates[0][0];
@@ -74,12 +75,13 @@ function preferDetailedBuildings(map){
   }
   const cell=.000035;
   for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'areas',filter:['==',['get','kind'],'building']})){
+   if(f.properties.part||f.geometry.type!=='Polygon'||f.geometry.coordinates.length>1)continue;
    const p=center(f),key=Math.floor(p[0]/cell)+','+Math.floor(p[1]/cell);
    if(!bins.has(key))bins.set(key,[]);
    bins.get(key).push(p)
   }
   if(bins.size)for(const f of map.querySourceFeatures(nation,{sourceLayer:'building'})){
-   if(f.id==null||hidden.has(f.id))continue;
+   if(f.id==null||hidden.has(f.id)||f.geometry.type!=='Polygon'||f.geometry.coordinates.length>1)continue;
    const p=center(f),x=Math.floor(p[0]/cell),y=Math.floor(p[1]/cell);
    search:for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++){
     const match=bins.get(i+','+j)?.some(q=>p.every((v,k)=>Math.abs(v-q[k])<cell*(k<2?1:1.5)));
@@ -95,6 +97,40 @@ function preferDetailedBuildings(map){
   if(map.getZoom()<14||map.isMoving())return;
   clearTimeout(pending);pending=setTimeout(update,100)
  }
- map.on('moveend',schedule);
+ map.on('moveend',()=>{if(map.getZoom()<14&&last){map.setFilter('hx-buildings',null);last=''}});
  map.on('sourcedata',e=>{if(e.sourceId===nation||e.sourceId==='openmaptiles')schedule()})
+}
+
+// Preserve MapLibre's normal pan cancellation. Retry only failed resources,
+// and refresh the failed tile IDs rather than clearing the whole source.
+maplibregl.addProtocol('ogfbase',async ({url},controller)=>{
+ const parts=url.match(/^ogfbase:\/\/tiles\/(\d+\/\d+\/\d+\.pbf)$/);
+ if(!parts)throw Error('Unknown tile');
+ const data=await readBytes('https://ogfvector.infinatio.us/data/openmaptiles/'+parts[1],controller.signal,null,5000);
+ return {data}
+});
+const missingTiles=new Map();
+let recoveryTimer,autoRecovery=0;
+function tileError(e){
+ const id=e.sourceId,t=e.tile?.tileID?.canonical;
+ if(e.error?.name==='AbortError')return;
+ if(![nation,'openmaptiles','points','country'].includes(id)){console.warn(e.error);return}
+ if(!missingTiles.has(id))missingTiles.set(id,new Map());
+ const tiles=missingTiles.get(id);
+ if(t&&tiles.size<64)tiles.set(t.z+'/'+t.x+'/'+t.y,{z:t.z,x:t.x,y:t.y});
+ if(!recoveryTimer&&autoRecovery<2){
+  autoRecovery++;
+  recoveryTimer=setTimeout(()=>{recoveryTimer=0;recoverTiles()},2500*autoRecovery)
+ }
+ notify('部分地图数据暂不可用，网络恢复后重试',3500)
+}
+function recoverTiles(){
+ for(const [id,tiles] of missingTiles){
+  const src=map.getSource(id);
+  if(!src)continue;
+  if(tiles.size)map.refreshTiles(id,[...tiles.values()]);
+  else if(src.setUrl&&src.url)src.setUrl(src.url);
+  else map.refreshTiles(id)
+ }
+ missingTiles.clear()
 }
