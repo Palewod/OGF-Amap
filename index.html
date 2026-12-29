@@ -46,7 +46,7 @@ aside{bottom:44px;right:16px}
 #layerMenu img{width:100%;height:62px;object-fit:cover;border:2px solid transparent;border-radius:12px;display:block;margin-bottom:5px}
 #layerMenu [aria-pressed=true] img{border-color:#2499ff;box-shadow:0 0 0 1px #2499ff}
 #routePick,#layers #online{width:100%;font:13px var(--mapfont);color:inherit;margin:10px 0 0;padding:8px;border:0;border-radius:10px;background:var(--inner)}
-#routePick{max-width:194px;text-overflow:ellipsis}#routePick option{color:#16314e;background:white}
+#routePick{min-height:44px;font-size:16px;max-width:194px;text-overflow:ellipsis}#routePick option{color:#16314e;background:white}
 @media(max-height:430px){aside{bottom:10px!important}aside button{height:34px;width:36px}#layers{top:64px}#layers #layerToggle,#themes{height:40px;width:40px}}
 body{--glass:#171d26eb;--rim:#ffffff1c;--inner:#ffffff0e;--side:178px}
 body.light{--glass:#fbfcffed;--rim:#14284518;--inner:#182c4510}
@@ -109,7 +109,7 @@ body #themes{font-size:22px}body #north{top:64px}
 <section id="layerMenu" hidden><div>
 <button id="drive"><img alt="" src="drive-thumb.png">公路</button>
 <button id="transit"><img alt="" src="transit-thumb.png">公共交通</button></div>
-<select id="routePick" hidden aria-label="筛选轨道交通线路"><option value="all">全部轨道线路</option></select>
+<button hidden id="retryTransit" style="width:100%;min-height:44px">线路未加载，点此重试</button><select id="routePick" hidden aria-label="筛选轨道交通线路"><option value="all">全部轨道线路</option></select>
 <button id="online">全境</button><label for="iconSize">图标大小<output id="sizeText">16 px</output></label><input type="range" id="iconSize" min="12" max="26" value="16"></section></nav>
 <div id="notice"  role="status">正在加载地图…</div>
 <dialog id="panel"><form><h3></h3><label><span></span><input type="search" autocomplete="off"></label><button class="primary">前往</button> <button type="button" id="share">分享位置</button><button type="button" id="api">返回千户</button><button type="button" id="closeBtn" aria-label="关闭">×</button><div id="results"></div></form></dialog>
@@ -131,7 +131,7 @@ for(const [name,length] of Object.entries({"hx":471935,"hx-detail":15189919,"hx-
   const bytes=new Uint8Array(end-offset);
   const parts=[];
   for(let i=first;i*blockSize<end;i++){
-   parts.push(block(name+'-'+i+'.bin').then(data=>{
+   parts.push(block(name+'-'+i+'.bin?v=hx7').then(data=>{
     const start=Math.max(offset,i*blockSize);
     bytes.set(new Uint8Array(data,start-i*blockSize,Math.min(end,(i+1)*blockSize)-start),start-offset)
    }))
@@ -165,4 +165,4 @@ const map=new maplibregl.Map({container:'map',hash:true,...focus,maxZoom:22,canv
 ]}});
 map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
-<script src="app.js?v=hx6"></script></html>
+<script src="fflate.js?v=082"></script><script src="app.js?v=hx7"></script></html>

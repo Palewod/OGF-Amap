@@ -6,9 +6,25 @@ function notify(text,ms=2200){
  if(ms)toast=setTimeout(()=>$('notice').hidden=true,ms)
 }
 async function data(file){
- const r=await fetch(file+'.bin?v=hx5');
- if(!r.ok)throw Error(file);
- return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()
+ for(let attempt=0;attempt<3;attempt++){
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),18000);
+  try{
+   const r=await fetch(file+'.bin?v=hx7',{signal:abort.signal,cache:attempt?'reload':'default'});
+   if(!r.ok)throw Error(file+' '+r.status);
+   const bytes=new Uint8Array(await r.arrayBuffer());
+   const raw=bytes[0]===31&&bytes[1]===139?fflate.gunzipSync(bytes):bytes;
+   return JSON.parse(new TextDecoder().decode(raw))
+  }catch(e){
+   if(attempt===2)throw e;
+   await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)))
+  }finally{clearTimeout(timer)}
+ }
+}
+let transitFailed=false;
+function transitStatus(){
+ $('retryTransit').hidden=!transitMode||!transitFailed;
+ picker.disabled=!network.routes.length;
+ picker.options[0].textContent=network.routes.length?'全部轨道线路':transitFailed?'线路暂不可用':'正在加载线路…'
 }
 function rebuild(){
  paintPois=poiRenderer({pois:poiRows,stops:network.stops})
@@ -98,7 +114,7 @@ function changeLayer(on){
  const u=new URL(location.href);
  if(on)u.searchParams.set('layer','transit');else u.searchParams.delete('layer');
  if(u.href!==location.href)history.replaceState(null,'',u);
- transitMode=on;$('drive').setAttribute('aria-pressed',String(!on));$('transit').setAttribute('aria-pressed',String(on));picker.hidden=!on;
+ transitMode=on;$('drive').setAttribute('aria-pressed',String(!on));$('transit').setAttribute('aria-pressed',String(on));picker.hidden=!on;transitStatus();
  if(map.getLayer('street'))for(const id of ['street','major','avenue','hx-major','hx-street','hx-avenue'])map.setPaintProperty(id,'line-opacity',on?.84:['interpolate',['linear'],['zoom'],16,1,17,.22]);
  labels();refresh()
 }
@@ -180,7 +196,10 @@ map.on('sourcedata',e=>{
  if([nation,'openmaptiles','country','points'].includes(e.sourceId))refresh(false)
 });
 map.on('error',e=>{if(e.sourceId===nation){if(!error)notify('全国底图暂时不可用，已保留本地数据');return}console.error(e.error);error=true;notify('瓦片读取失败，请刷新重试',0)});
-data('network').then(n=>{
+function loadTransit(){
+ transitFailed=false;transitStatus();
+ data('network').then(n=>{
+ if(!n.routes.length||!n.tracks.length)throw Error('empty network');
  network=n;
  for(const track of n.tracks){
   const x=track.p.filter((_,i)=>i%2===0),y=track.p.filter((_,i)=>i%2===1);
@@ -193,6 +212,13 @@ data('network').then(n=>{
   groups.get(label).append(new Option(r.name||r.ref||label+' '+r.relations[0],String(i)))
  });
  $('stations').hidden=$('lineNav').hidden=false;
- rebuild();labels()
-}).catch(e=>{console.error(e);notify('站点和线路数据加载失败')});
+ transitStatus();rebuild();labels()
+}).catch(transitError)
+}
+function transitError(e){
+ console.error(e);transitFailed=true;transitStatus();notify('站点和线路数据加载失败，可在图层菜单重试')
+}
+$('retryTransit').onclick=loadTransit;
+window.addEventListener('online',()=>{if(transitFailed)loadTransit()});
+loadTransit();
 update();changeLayer(new URLSearchParams(location.search).get('layer')==='transit');$('themes').textContent='☼';
