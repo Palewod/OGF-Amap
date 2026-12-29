@@ -1,0 +1,51 @@
+// National context. Detailed OGF extracts take precedence for road paint.
+const nation='hx-national', nationalColors={};
+function nationalLayers(){
+ const layers=[];
+ const cls=(...xs)=>['in',['get','class'],['literal',xs]];
+ function add(id,layer,type,night,day,minzoom,filter,extra={}){
+  id='hx-'+id;
+  nationalColors[id]=day;
+  layers.push({id,type,source:nation,'source-layer':layer,minzoom,...(filter?{filter}:{}),paint:{[type+'-color']:night,...extra}})
+ }
+ const width=(a,b,c)=>['interpolate',['exponential',1.7],['zoom'],6,a,14,b,19,c];
+ add('grass','landcover','fill','#204841','#d5e8cb',6,cls('wood','grass','farmland','wetland'));
+ add('settled','landuse','fill','#33435b','#eae6dc',7,cls('residential','retail','industrial','commercial'));
+ add('green','park','fill','#115454','#c1e3c6',9);
+ add('water','water','fill','#192e49','#a8d5f6',5);
+ add('river','waterway','line','#194477','#92c7ee',9,null,{'line-width':width(.3,1.1,7)});
+ for(const [id,types,min,a,b,c] of [
+  ['path',['path','track'],14,.3,.7,3],
+  ['street',['minor','service','raceway','busway'],12,.3,1.5,13],
+  ['avenue',['tertiary','secondary'],9,.4,2.3,19],
+  ['major',['primary','motorway','trunk'],5,.65,3.3,26],
+  ['rail',['rail','transit'],8,.35,1.2,4]
+ ]){
+  const i=['path','street','avenue','major','rail'].indexOf(id);
+  add(id,'transportation','line',['#4e6378','#263040','#445569','#566981','#7186a0'][i],['#c9c6bc','#fff','#fff','#fff9e8','#71859a'][i],min,cls(...types),{'line-width':width(a,b,c),'line-opacity':['interpolate',['linear'],['zoom'],16,.94,17,.26]})
+ }
+ for(const layer of ['poi','place','transportation_name'])add(layer,layer,layer==='transportation_name'?'line':'circle','#ffffff','#ffffff',layer==='place'?7:13,null,{[layer==='transportation_name'?'line-opacity':'circle-opacity']:0});
+ return layers
+}
+const nationwide={type:'vector',tiles:['https://ogfvector.infinatio.us/data/openmaptiles/{z}/{x}/{y}.pbf'],bounds:[139.612,2.983,167.116,37.289],minzoom:5,maxzoom:14,attribution:'<a href="https://ogfvector.infinatio.us/">OGF Vector</a>'};
+const category={restaurant:'food',fast_food:'food',cafe:'coffee',pub:'bar',bar:'bar',bus_stop:'bus',bus_station:'bus',ferry_terminal:'ferry',airport:'airport',aerodrome:'airport',university:'school',college:'school',kindergarten:'school',pharmacy:'medical',clinic:'medical',doctors:'medical',supermarket:'shop',mall:'shop',department_store:'shop',convenience:'shop',post_office:'post',attraction:'sight',stadium:'sport',toilets:'toilet'};
+function nationalPoints(unique,query,z){
+ const keys=new Set(),key=([k,x,y,n])=>[k,n,Math.round(x/80),Math.round(y/80)].join('/');
+ for(const p of unique.values())keys.add(key(p));
+ for(const f of query('poi',nation)){
+  if(f.geometry.type!=='Point')continue;
+  const p=f.properties,[x,y]=f.geometry.coordinates;
+  const k=[p.subclass,p.class].map(v=>category[v]||v).find(v=>Object.hasOwn(poiStyles,v));
+  if(!k||z<poiStyles[k][0])continue;
+  const row=[k,x*1e6,y*1e6,p['name:zh']||p.name||''],id=key(row);
+  if(!keys.has(id)){unique.set(id,row);keys.add(id)}
+ }
+}
+function nationalRoads(){
+ return map.querySourceFeatures(nation,{sourceLayer:'transportation'}).flatMap(f=>{
+  const p=f.properties;
+  if(!['rail','transit','service','minor','secondary','tertiary','motorway','trunk','primary','busway'].includes(p.class))return [];
+  const railway=['rail','transit'].includes(p.class)?p.subclass||'rail':undefined;
+  return [{geometry:f.geometry,properties:{...p,railway,oneway:p.oneway===1?'yes':p.oneway===-1?'-1':'no'}}]
+ })
+}

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OGF 地图 · 华夏共和国</title><link rel="icon" href="data:,"><link rel="stylesheet" href="maplibre-gl.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#13283a;color:#20374a;font:14px var(--mapfont)}
+#map{position:absolute;inset:0}header,aside,footer,#notice,dialog{position:fixed;background:#fff;border:1px solid #dae3eb;border-radius:15px;box-shadow:0 5px 24px #001a3426;display:flex;align-items:center;padding:6px;gap:4px}
+header{top:16px;left:16px}strong{font-size:17px;letter-spacing:-.6px;padding:0 14px 0 4px}button,input,select{font:inherit;color:inherit;border:none;background:none;border-radius:10px;padding:10px;cursor:pointer}
+button:hover,select:hover{background:#eef5fa}button:focus-visible{outline:2px solid #1682dd}
+#themes{display:flex;background:#edf2f6;border-radius:11px;padding:3px}#themes button{padding:7px 13px;font-weight:600}button[aria-pressed=true],.primary{background:#146ada;color:white}.primary:hover,button[aria-pressed=true]:hover{background:#145abd}
+aside{right:16px;top:16px;flex-direction:column}aside button{font:22px var(--mapfont);width:40px;height:40px;padding:0}
+footer{bottom:39px;left:16px;font:12px monospace;padding:2px 5px}#notice{top:90px;left:50%;transform:translateX(-50%);padding:11px 16px;max-width:92%;width:max-content;flex-wrap:wrap}
+[hidden],dialog:not([open]){display:none!important}dialog{display:block;color:inherit;padding:22px;width:min(380px,94vw)}dialog::backdrop{background:#00102560}input{border:1px solid #b6c6d6;width:100%;margin:6px 0 15px;cursor:text}a{color:#1165b7}h3{margin:0 0 15px}#map .maplibregl-ctrl-bottom-left{bottom:2px}
+@media(max-width:600px){header{left:8px;top:8px}aside{right:8px;top:78px}strong{font-size:15px;padding-right:6px}#themes button{padding:7px 9px}#notice{top:78px;left:8px;transform:none;max-width:72%}footer{left:8px;bottom:52px}}
+
+:root{--mapfont:"PingFang SC","HarmonyOS Sans SC","HarmonyOS Sans","Noto Sans SC","Noto Sans JP",sans-serif;--glass:rgba(37,58,102,.68);--ink:#fff;--rim:#ffffff42;--inner:#ffffff19}
+body.light{--glass:#f6faffbf;--ink:#162b49;--rim:#ffffffdf;--inner:#31538814}
+header,aside,footer,#themes,dialog,#notice{color:var(--ink);background:linear-gradient(125deg,#ffffff13,transparent 68%),var(--glass);border:1px solid var(--rim);backdrop-filter:blur(25px) saturate(170%);box-shadow:inset 0 1px 2px #ffffff30,0 5px 22px #06163333}
+button{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:30px}button:hover,#search:hover{background:#ffffff30}
+header{top:auto;left:50%;transform:translateX(-50%);bottom:36px;width:min(465px,94vw);padding:19px 12px 11px;border-radius:40px;gap:9px}
+header:before{display:none;content:'';position:absolute;top:7px;left:44%;width:12%;height:4px;background:var(--rim);border-radius:5px}
+#search,#share{background:var(--inner);height:46px;border:1px solid var(--rim)}#search{flex:1;justify-content:flex-start;padding-left:16px;font-size:16px}#share{width:46px}
+#themes{position:fixed;right:18px;top:18px;border-radius:30px;padding:4px}#themes button{border-radius:24px}#themes [aria-pressed=true]{background:#ffffff38;box-shadow:inset 0 0 0 1px var(--rim)}
+aside{top:auto;bottom:132px;right:18px;border-radius:30px;padding:4px;gap:0}aside button{width:44px;height:46px}footer{top:18px;bottom:auto;border-radius:24px}footer button{font:12px var(--mapfont);font-variant-numeric:tabular-nums}
+#notice{top:76px;left:50%;transform:translateX(-50%);max-width:95%;border-radius:24px;font-size:13px;padding:6px 13px}#notice a{color:inherit}
+dialog{border-radius:28px}dialog button{display:inline-flex}input{background:var(--inner);border-color:var(--rim);cursor:text}
+@media(max-width:550px){footer{top:14px;left:8px}footer button{font-size:10px;padding:8px 4px}#themes{right:8px;top:14px}#themes button{font-size:12px}aside{right:10px}#map .maplibregl-ctrl-bottom-left{display:none}}
+
+header{top:16px;left:16px;bottom:auto;transform:none;width:min(302px,calc(100vw - 100px));padding:0}
+header:before{content:none}
+#search{height:46px;background:none;border:none;font-size:15px}
+#themes{top:16px;right:16px;width:48px;height:48px}
+footer{top:auto;bottom:42px;left:14px;opacity:.9}
+aside{bottom:44px;right:16px}
+#notice{top:78px;font-size:12px;padding:6px 12px}
+#notice button{padding:6px 10px}
+#share{width:auto;height:auto;border:none}
+#panel button{font-size:13px;padding:9px}
+#panel h3{margin-bottom:10px}
+#panel label span{font-size:13px}
+#layers{position:fixed;right:16px;top:74px;z-index:5;color:var(--ink)}
+#layers button{color:inherit;background:none;border:none;font:600 13px var(--mapfont);padding:0}
+#layers #layerToggle,#layerMenu{background:var(--glass);backdrop-filter:blur(22px);border:1px solid var(--rim);box-shadow:0 3px 12px #00142a26}
+#layers #layerToggle{display:grid;place-items:center;width:48px;height:48px;border-radius:50%}
+#layerMenu{position:absolute;top:0;right:58px;width:min(218px,calc(100vw - 90px));border-radius:19px;padding:12px;max-height:calc(100dvh - 90px);overflow:auto}
+#layerMenu div{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#layerMenu img{width:100%;height:62px;object-fit:cover;border:2px solid transparent;border-radius:12px;display:block;margin-bottom:5px}
+#layerMenu [aria-pressed=true] img{border-color:#2499ff;box-shadow:0 0 0 1px #2499ff}
+#routePick,#layers #online{width:100%;font:13px var(--mapfont);color:inherit;margin:10px 0 0;padding:8px;border:0;border-radius:10px;background:var(--inner)}
+#routePick{max-width:194px;text-overflow:ellipsis}#routePick option{color:#16314e;background:white}
+@media(max-height:430px){aside{bottom:10px!important}aside button{height:34px;width:36px}#layers{top:64px}#layers #layerToggle,#themes{height:40px;width:40px}}
+body{--glass:#171d26eb;--rim:#ffffff1c;--inner:#ffffff0e;--side:178px}
+body.light{--glass:#fbfcffed;--rim:#14284518;--inner:#182c4510}
+body.folded{--side:58px}
+header{width:var(--side);padding:8px;flex-direction:column;gap:3px;border-radius:18px;align-items:stretch}
+header div{display:flex;align-items:center;justify-content:space-between;padding:0 2px 6px}
+header strong{letter-spacing:.2px;white-space:nowrap;padding:0 0 0 7px}
+header button,header #search{flex:none;justify-content:start;padding:5px;border-radius:11px;font-size:15px;font-weight:600;height:40px}
+header svg{height:30px;width:30px;padding:6px;background:var(--inner);border-radius:9px}
+header #search svg{background:#087bf7;color:white}
+header #search,header button:hover,#results button:hover{background:var(--inner)}
+#fold svg{background:none;padding:5px}
+.folded header strong,.folded header span{display:none}
+#panel{inset:16px auto auto calc(var(--side) + 24px);margin:0;width:min(390px,calc(100vw - var(--side) - 108px));max-height:calc(100dvh - 32px);border-radius:18px;padding:18px}
+#panel::backdrop{background:#07101920}
+#panel h3{font-size:21px;margin:0 0 16px}
+#panel #closeBtn{position:absolute;top:13px;right:13px;background:var(--inner);width:30px;height:30px;font-size:21px}
+#panel label span{opacity:.72;font-size:12px}
+#panel input{height:43px;border-radius:13px;font-size:16px;margin:9px 0;outline-color:#188cfa}
+#results{max-height:calc(100dvh - 254px);overflow:auto;margin-top:9px}
+#results button{display:flex;width:100%;justify-content:start;text-align:left;border-radius:9px;border-bottom:1px solid var(--rim);font-size:14px}
+#results small{opacity:.65;margin-left:auto;white-space:nowrap}
+aside,body #themes,#north,#layers #layerToggle{width:40px;border-radius:13px;right:16px;padding:0}
+aside button,#layers #layerToggle,body #themes,#north{height:40px;width:40px}
+#north{position:fixed;color:var(--ink);background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--rim);box-shadow:0 3px 10px #00102020}
+#layers{top:16px}
+#layers #layerToggle{border-radius:13px}
+#layerMenu div{grid-template-columns:repeat(2,minmax(0,1fr))}
+#layerMenu div button{display:block;min-width:0;white-space:nowrap;text-align:center}
+aside{overflow:hidden}
+aside button{border-radius:0;width:100%}
+aside #tilt{border-radius:12px 12px 0 0}
+#layerMenu{right:48px}
+#north{top:64px;border-radius:50%;font:bold 13px var(--mapfont)}
+#north:before{content:"";position:absolute;top:2px;border:4px solid transparent;border-bottom:6px solid #ff5752;border-top:0}
+body #themes{top:auto;bottom:176px;justify-content:center;align-items:center}
+aside{bottom:44px}
+footer{border-radius:12px;bottom:28px}
+@media(max-width:640px){#panel{inset:10px;width:calc(100vw - 20px);max-width:none}header{top:10px;left:10px}footer{left:10px}}
+@media(max-height:390px){body #themes{bottom:12px;right:64px}aside{bottom:18px!important}aside button{height:32px}#results{max-height:none}}
+header,aside,footer,body #themes,#panel,#layers #layerToggle,#layerMenu,#north{background:var(--glass);box-shadow:none}
+#labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#layerMenu label{display:flex;justify-content:space-between;font-size:12px;margin:12px 2px 0}
+#layerMenu input{padding:0;margin:8px 0 0;height:16px;border:none;accent-color:#299aff}
+#map .maplibregl-ctrl-scale{color:var(--ink);border-color:var(--ink);background:var(--glass);border-radius:4px}
+body footer{bottom:42px}#share{margin-left:6px}#panel button#closeBtn{padding:2px}
+#results button{display:flex;justify-content:space-between;align-items:center;overflow-wrap:anywhere}
+#results{line-height:1.55}#notice{pointer-events:none}
+body #themes{font-size:22px}body #north{top:64px}
+@media(max-height:420px){header{top:8px}header button{height:32px}body footer{bottom:16px}body #themes{bottom:18px}}
+</style>
+<div id="map"></div><canvas id="labels"></canvas>
+<header><div><strong>OGF 地图</strong><button id="fold" title="切换侧栏" aria-label="切换侧栏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM10 4v16"/></svg></button></div><button id="search" title="搜索" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0"/></svg><span>搜索</span></button><button id="stations" title="站点" aria-label="站点" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V6Q5 3 12 3T19 6V16Q19 18 17 18H7Q5 18 5 16ZM5 11H19M8 15h.5M16 15h-.5M9 18l-3 3m9-3 3 3"/></svg><span>站点</span></button><button id="lineNav" title="线路" aria-label="线路" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-6q0-6 6-6h9m-5-5 5 5-5 5"/></svg><span>线路</span></button></header>
+<button id="themes" title="切换外观"></button>
+<aside><button id="tilt" hidden style="font:bold 15px var(--mapfont)" title="切换三维建筑预览">3D</button><button title="放大" id="plus">+</button><button title="缩小" id="minus">−</button></aside>
+<button title="指北并恢复俯视" id="north">北</button>
+<footer><button id="pos" title="定位坐标">全球</button></footer>
+<nav id="layers" hidden aria-label="地图图层">
+<button id="layerToggle" title="切换图层" aria-label="切换图层" aria-expanded="false" aria-controls="layerMenu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M2 8 12 3 22 8 12 13Z" fill="currentColor" fill-opacity=".25"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5"/></svg></button>
+<section id="layerMenu" hidden><div>
+<button id="drive"><img alt="" src="drive-thumb.png">公路</button>
+<button id="transit"><img alt="" src="transit-thumb.png">公共交通</button></div>
+<select id="routePick" hidden aria-label="筛选轨道交通线路"><option value="all">全部轨道线路</option></select>
+<button id="online">全境</button><label for="iconSize">图标大小<output id="sizeText">16 px</output></label><input type="range" id="iconSize" min="12" max="26" value="16"></section></nav>
+<div id="notice"  role="status">正在加载地图…</div>
+<dialog id="panel"><form><h3></h3><label><span></span><input type="search" autocomplete="off"></label><button class="primary">前往</button> <button type="button" id="share">分享位置</button><button type="button" id="api">返回千户</button><button type="button" id="closeBtn" aria-label="关闭">×</button><div id="results"></div></form></dialog>
+<script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="transport.js?v=hx5"></script><script src="roads.js?v=hx5"></script>
+<script src="national.js?v=hx5"></script><script src="icons.js?v=hx5"></script><script src="transit.js?v=hx5"></script><script>
+const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
+
+const blocks=new Map(),blockSize=131072;
+function block(url){
+ if(blocks.has(url))return blocks.get(url);
+ const p=fetch(url).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(e=>{blocks.delete(url);throw e});
+ if(blocks.size>=48)blocks.delete(blocks.keys().next().value);
+ blocks.set(url,p);return p
+}
+for(const [name,length] of Object.entries({"hx":471935,"hx-detail":15189919,"hx-poi":180217})){
+ const key=new URL(name+'.pmtiles',document.baseURI).href;
+ protocol.add(new pmtiles.PMTiles({getKey:()=>key,async getBytes(offset,count,signal){
+  const end=Math.min(offset+count,length),first=Math.floor(offset/blockSize);
+  const bytes=new Uint8Array(end-offset);
+  const parts=[];
+  for(let i=first;i*blockSize<end;i++){
+   parts.push(block(name+'-'+i+'.bin').then(data=>{
+    const start=Math.max(offset,i*blockSize);
+    bytes.set(new Uint8Array(data,start-i*blockSize,Math.min(end,(i+1)*blockSize)-start),start-offset)
+   }))
+  }
+  await Promise.all(parts);signal?.throwIfAborted();return {data:bytes.buffer}
+ }}))
+}
+maplibregl.addProtocol('pmtiles',protocol.tile);
+let theme='dark',transitMode=false;
+const src=name=>({type:'vector',url:'pmtiles://'+new URL(name+'.pmtiles',document.baseURI).href,attribution:'<a href="https://opengeofiction.net/copyright">© OpenGeofiction contributors · ODbL</a>'});
+const is=(...k)=>['in',['get','kind'],['literal',k]];
+const detail=(id,type,layer,filter,paint)=>({id,type,source:'openmaptiles','source-layer':layer,filter,paint});
+const fill=(id,color,opacity=1)=>detail(id,'fill','areas',is(id),{'fill-color':color,'fill-opacity':opacity});
+const road=(id,k,color,w)=>detail(id,'line','transportation',is(...k),{'line-color':color,'line-width':['interpolate',['exponential',1.65],['zoom'],11,.55,15,w,17,w*2,20,w*6],'line-opacity':['interpolate',['linear'],['zoom'],16,1,17,['stream','path'].includes(id)?1:.22]});
+const focus={center:[141.89059,24.11744],zoom:18.4,pitch:0,bearing:0};
+const oldHash=location.hash.match(/^#(bright|dark)\/([\d.-]+)\/([\d.-]+)\/([\d.-]+)(?:\/([\d.-]+)\/([\d.-]+))?/);
+if(oldHash){
+ theme=oldHash[1];history.replaceState(null,'',location.pathname+location.search+'#'+[oldHash[2],oldHash[3],oldHash[4],oldHash[5]||0,oldHash[6]||0].join('/'))
+}
+const map=new maplibregl.Map({container:'map',hash:true,...focus,maxZoom:22,canvasContextAttributes:{antialias:true},renderWorldCopies:false,style:{version:8,sources:{[nation]:nationwide,country:src('hx'),points:src('hx-poi'),openmaptiles:src('hx-detail')},layers:[
+ {id:'poi-source',type:'circle',source:'points','source-layer':'poi',minzoom:12,paint:{'circle-radius':0,'circle-opacity':0}},
+ {id:'bg',type:'background',paint:{'background-color':'#192e49'}},
+ {id:'land',type:'fill',source:'country','source-layer':'territory',paint:{'fill-color':'#29394f','fill-antialias':false}},
+ {id:'border',type:'line',source:'country','source-layer':'territory',paint:{'line-color':'#7391ad','line-width':1.1}},
+ {id:'main',type:'line',source:'country','source-layer':'highways',paint:{'line-color':'#8daac4','line-width':1.1}},
+ ...nationalLayers(),
+ fill('block','#33435b'),fill('park','#115454'),fill('water','#143361'),fill('underground','#746897',.42),fill('stationArea','#547fc3',.52),
+ road('stream',['stream'],'#194477',2),road('path',['path','pier'],'#4e6378',.75),road('street',['street','service'],'#263040',2.4),
+ road('avenue',['avenue'],'#445569',3.6),road('major',['major'],'#566981',4.4),road('rail',['rail','metro'],'#7186a0',1),
+ detail('building-3d','fill-extrusion','areas',is('building'),{'fill-extrusion-color':'#526c8a','fill-extrusion-base':['coalesce',['get','base'],0],'fill-extrusion-height':['get','height']})
+]}});
+map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+</script>
+<script src="app.js?v=hx5"></script></html>
