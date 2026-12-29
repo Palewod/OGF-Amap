@@ -7,11 +7,11 @@ function routeWidth(z,tram,count){
  return Math.max(.72,main*(tram?.70:1)/Math.sqrt(count))
 }
 // A stop can be a terminus for one service and an intermediate stop for another.
-function stopTier(stop,z,choice){
- const tram=stop.mode==='tram'&&choice==='all';
+function stopTier(stop,z){
+ const tram=stop.mode==='tram';
  if(z>=(stop.iconZoom??=stationZoom(stop.p[1])))return 3;
  if(z>=(tram?14.5:13))return 2;
- if(z>=(tram?13:11.5)&&stop.terminals.some(i=>choice==='all'||i===Number(choice)))return 1;
+ if(z>=(tram?13:11.5)&&stop.terminals.length)return 1;
  return 0
 }
 // Derive display colours once per source colour and theme. Keep source
@@ -84,8 +84,8 @@ function transitClipper(w,h){
   return parts
  }
 }
-function drawTransit(g,network,choice,X,Y,w,h,z,dark,boxes,seen){
- const {routes,tracks,stops}=network,active=i=>choice==='all'?!['bus','ferry'].includes(routes[i].mode):Number(choice)===i;
+function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
+ const {routes,tracks,stops}=network;
  const halo=dark?'#142338':'#f9fcff',ink=dark?'#f5faff':'#162c43';
  g.save();g.lineCap=g.lineJoin='round';
  const runs=[],clip=map.getPitch()>0?transitClipper(w,h):p=>[p];
@@ -124,15 +124,17 @@ function drawTransit(g,network,choice,X,Y,w,h,z,dark,boxes,seen){
  g.globalAlpha=1;
  const factor=Math.max(.88,symbolScale(z)),startBox=boxes.length;
  g.scale(factor,factor);w/=factor;h/=factor;
- const pins=stops.filter(s=>(choice==='all'&&!['bus','ferry'].includes(s.mode)||s.routes.some(active))&&stopTier(s,z,choice))
-  .sort((a,b)=>Number(a.mode==='tram')-Number(b.mode==='tram')||b.routes.length-a.routes.length);
+ // The caller supplies visible rail markers only, already sorted by priority.
+ const pins=stops;
  const labels=[];
  for(const stop of pins){
-  const tier=stopTier(stop,z,choice),small=tier<3;
+  const tier=stopTier(stop,z);if(!tier)continue;
+  const small=tier<3;
   const px=X(...stop.p)/factor,py=Y(...stop.p)/factor,tram=stop.mode==='tram';
   if(px<0||px>w||py<0||py>h)continue;
-  const candidates=(tier===1?stop.terminals:stop.routes).filter(active).map(i=>routes[i]);
-  const line=candidates.find(l=>l.ref&&l.ref.length<=5)||candidates[0]||{color:'#377de1',ref:''};
+  const candidates=tier===1?stop.terminals:stop.routes;
+  let line=routes[candidates[0]]||{color:'#377de1',ref:''};
+  for(const id of candidates)if(routes[id].ref&&routes[id].ref.length<=5){line=routes[id];break}
   let x=px,y=py;
   if(!small){
    const clampX=v=>Math.min(w-12,Math.max(12,v)),clampY=v=>Math.min(h-12,Math.max(12,v));

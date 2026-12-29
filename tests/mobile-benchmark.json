@@ -1,0 +1,595 @@
+{
+  "before": "350d521c67fa01d866589e517f903fd71ed76538",
+  "after": "33a5f0905bba66108e23bcd0f70e7dff483bc743",
+  "beforeResults": [
+    {
+      "scene": "overview",
+      "median": {
+        "bytes": 2604029,
+        "traffic": 841491,
+        "requests": 18,
+        "ready": 196,
+        "heap": 10562356,
+        "canvas": 5166504,
+        "count": 13645,
+        "redraw": 1.1
+      },
+      "samples": [
+        {
+          "bytes": 2604029,
+          "traffic": 841491,
+          "requests": 18,
+          "ready": 728,
+          "heap": 10561364,
+          "canvas": 5166504,
+          "count": 13645,
+          "redraw": 1
+        },
+        {
+          "bytes": 2604029,
+          "traffic": 841491,
+          "requests": 18,
+          "ready": 196,
+          "heap": 10562356,
+          "canvas": 5166504,
+          "count": 13645,
+          "redraw": 1.2
+        },
+        {
+          "bytes": 2604029,
+          "traffic": 841491,
+          "requests": 18,
+          "ready": 200,
+          "heap": 10555616,
+          "canvas": 5166504,
+          "count": 13645,
+          "redraw": 1.1
+        },
+        {
+          "bytes": 2604029,
+          "traffic": 841491,
+          "requests": 18,
+          "ready": 196,
+          "heap": 10563252,
+          "canvas": 5166504,
+          "count": 13645,
+          "redraw": 1.1
+        },
+        {
+          "bytes": 2604029,
+          "traffic": 841491,
+          "requests": 18,
+          "ready": 185,
+          "heap": 10581404,
+          "canvas": 5166504,
+          "count": 13645,
+          "redraw": 0.9
+        }
+      ]
+    },
+    {
+      "scene": "transit",
+      "median": {
+        "bytes": 2864422,
+        "traffic": 841491,
+        "requests": 21,
+        "ready": 239,
+        "heap": 11657344,
+        "canvas": 5166504,
+        "count": 13645,
+        "redraw": 21.8
+      },
+      "samples": [
+        {
+          "bytes": 2864422,
+          "traffic": 841491,
+          "requests": 21,
+          "ready": 240,
+          "heap": 11657344,
+          "canvas": 5166504,
+          "count": 13645,
+          "redraw": 21.8
+        },
+        {
+          "bytes": 2864422,
+          "traffic": 841491,
+          "requests": 21,
+          "ready": 239,
+          "heap": 11651368,
+          "canvas": 5166504,
+          "count": 13645,
+          "redraw": 21.8
+        },
+        {
+          "bytes": 2864422,
+          "traffic": 841491,
+          "requests": 21,
+          "ready": 225,
+          "heap": 11658300,
+          "canvas": 5166504,
+          "count": 13645,
+          "redraw": 21.2
+        },
+        {
+          "bytes": 2864422,
+          "traffic": 841491,
+          "requests": 21,
+          "ready": 263,
+          "heap": 11652164,
+          "canvas": 5166504,
+          "count": 13645,
+          "redraw": 29.5
+        },
+        {
+          "bytes": 2864422,
+          "traffic": 841491,
+          "requests": 21,
+          "ready": 239,
+          "heap": 11659492,
+          "canvas": 5166504,
+          "count": 13645,
+          "redraw": 20.9
+        }
+      ]
+    },
+    {
+      "scene": "junction",
+      "median": {
+        "bytes": 2864422,
+        "traffic": 841491,
+        "requests": 21,
+        "ready": 307,
+        "heap": 11616604,
+        "canvas": 7289277,
+        "count": 13645,
+        "redraw": 9
+      },
+      "samples": [
+        {
+          "bytes": 2864422,
+          "traffic": 841491,
+          "requests": 21,
+          "ready": 307,
+          "heap": 11642432,
+          "canvas": 7289277,
+          "count": 13645,
+          "redraw": 9.5
+        },
+        {
+          "bytes": 2864422,
+          "traffic": 841491,
+          "requests": 21,
+          "ready": 367,
+          "heap": 11606076,
+          "canvas": 7289277,
+          "count": 13645,
+          "redraw": 9
+        },
+        {
+          "bytes": 2864422,
+          "traffic": 841491,
+          "requests": 21,
+          "ready": 363,
+          "heap": 11616604,
+          "canvas": 7289277,
+          "count": 13645,
+          "redraw": 9
+        },
+        {
+          "bytes": 2864422,
+          "traffic": 841491,
+          "requests": 21,
+          "ready": 291,
+          "heap": 11635736,
+          "canvas": 7289277,
+          "count": 13645,
+          "redraw": 8.6
+        },
+        {
+          "bytes": 2864422,
+          "traffic": 841491,
+          "requests": 21,
+          "ready": 289,
+          "heap": 11612200,
+          "canvas": 7289277,
+          "count": 13645,
+          "redraw": 8.1
+        }
+      ]
+    }
+  ],
+  "afterResults": [
+    {
+      "scene": "overview",
+      "median": {
+        "bytes": 1480955,
+        "traffic": 0,
+        "requests": 15,
+        "ready": 149,
+        "heap": 4893336,
+        "canvas": 2296224,
+        "count": 0,
+        "redraw": 4.7
+      },
+      "samples": [
+        {
+          "bytes": 1480955,
+          "traffic": 0,
+          "requests": 15,
+          "ready": 613,
+          "heap": 4877312,
+          "canvas": 2296224,
+          "count": 0,
+          "redraw": 4.7
+        },
+        {
+          "bytes": 1480955,
+          "traffic": 0,
+          "requests": 15,
+          "ready": 148,
+          "heap": 4893360,
+          "canvas": 2296224,
+          "count": 0,
+          "redraw": 4.6
+        },
+        {
+          "bytes": 1480955,
+          "traffic": 0,
+          "requests": 15,
+          "ready": 130,
+          "heap": 4893336,
+          "canvas": 2296224,
+          "count": 0,
+          "redraw": 4.7
+        },
+        {
+          "bytes": 1480955,
+          "traffic": 0,
+          "requests": 15,
+          "ready": 164,
+          "heap": 4883448,
+          "canvas": 2296224,
+          "count": 0,
+          "redraw": 5.1
+        },
+        {
+          "bytes": 1480955,
+          "traffic": 0,
+          "requests": 15,
+          "ready": 149,
+          "heap": 4893336,
+          "canvas": 2296224,
+          "count": 0,
+          "redraw": 4.9
+        }
+      ]
+    },
+    {
+      "scene": "transit",
+      "median": {
+        "bytes": 2069802,
+        "traffic": 59908,
+        "requests": 24,
+        "ready": 214,
+        "heap": 6844684,
+        "canvas": 2296224,
+        "count": 954,
+        "redraw": 14.1
+      },
+      "samples": [
+        {
+          "bytes": 2069802,
+          "traffic": 59908,
+          "requests": 24,
+          "ready": 214,
+          "heap": 6838224,
+          "canvas": 2296224,
+          "count": 954,
+          "redraw": 16.9
+        },
+        {
+          "bytes": 2069802,
+          "traffic": 59908,
+          "requests": 24,
+          "ready": 205,
+          "heap": 6844684,
+          "canvas": 2296224,
+          "count": 954,
+          "redraw": 14
+        },
+        {
+          "bytes": 2069802,
+          "traffic": 59908,
+          "requests": 24,
+          "ready": 214,
+          "heap": 6844896,
+          "canvas": 2296224,
+          "count": 954,
+          "redraw": 14.6
+        },
+        {
+          "bytes": 2069802,
+          "traffic": 59908,
+          "requests": 24,
+          "ready": 229,
+          "heap": 6840884,
+          "canvas": 2296224,
+          "count": 954,
+          "redraw": 13.2
+        },
+        {
+          "bytes": 2069802,
+          "traffic": 59908,
+          "requests": 24,
+          "ready": 200,
+          "heap": 6850336,
+          "canvas": 2296224,
+          "count": 954,
+          "redraw": 14.1
+        }
+      ]
+    },
+    {
+      "scene": "junction",
+      "median": {
+        "bytes": 2053203,
+        "traffic": 9506,
+        "requests": 24,
+        "ready": 200,
+        "heap": 6259408,
+        "canvas": 3489724,
+        "count": 146,
+        "redraw": 2.8
+      },
+      "samples": [
+        {
+          "bytes": 2053203,
+          "traffic": 9506,
+          "requests": 24,
+          "ready": 203,
+          "heap": 6241440,
+          "canvas": 3489724,
+          "count": 146,
+          "redraw": 2.8
+        },
+        {
+          "bytes": 2053203,
+          "traffic": 9506,
+          "requests": 24,
+          "ready": 200,
+          "heap": 6263160,
+          "canvas": 3489724,
+          "count": 146,
+          "redraw": 3.4
+        },
+        {
+          "bytes": 2053203,
+          "traffic": 9506,
+          "requests": 24,
+          "ready": 210,
+          "heap": 6257888,
+          "canvas": 3489724,
+          "count": 146,
+          "redraw": 2.8
+        },
+        {
+          "bytes": 2053203,
+          "traffic": 9506,
+          "requests": 24,
+          "ready": 176,
+          "heap": 6259408,
+          "canvas": 3489724,
+          "count": 146,
+          "redraw": 2.9
+        },
+        {
+          "bytes": 2053203,
+          "traffic": 9506,
+          "requests": 24,
+          "ready": 188,
+          "heap": 6262844,
+          "canvas": 3489724,
+          "count": 146,
+          "redraw": 2.8
+        }
+      ]
+    }
+  ],
+  "followUpResults": [
+    {
+      "scene": "overview",
+      "median": {
+        "bytes": 1481213,
+        "traffic": 0,
+        "requests": 15,
+        "ready": 141,
+        "heap": 4888124,
+        "canvas": 2296224,
+        "count": 0,
+        "redraw": 4.7
+      },
+      "samples": [
+        {
+          "bytes": 1481213,
+          "traffic": 0,
+          "requests": 15,
+          "ready": 578,
+          "heap": 4871756,
+          "canvas": 2296224,
+          "count": 0,
+          "redraw": 4.8
+        },
+        {
+          "bytes": 1481213,
+          "traffic": 0,
+          "requests": 15,
+          "ready": 140,
+          "heap": 4888132,
+          "canvas": 2296224,
+          "count": 0,
+          "redraw": 4.8
+        },
+        {
+          "bytes": 1481213,
+          "traffic": 0,
+          "requests": 15,
+          "ready": 137,
+          "heap": 4888280,
+          "canvas": 2296224,
+          "count": 0,
+          "redraw": 4.7
+        },
+        {
+          "bytes": 1481213,
+          "traffic": 0,
+          "requests": 15,
+          "ready": 150,
+          "heap": 4882156,
+          "canvas": 2296224,
+          "count": 0,
+          "redraw": 4.2
+        },
+        {
+          "bytes": 1481213,
+          "traffic": 0,
+          "requests": 15,
+          "ready": 141,
+          "heap": 4888124,
+          "canvas": 2296224,
+          "count": 0,
+          "redraw": 4.7
+        }
+      ]
+    },
+    {
+      "scene": "transit",
+      "median": {
+        "bytes": 2070103,
+        "traffic": 59951,
+        "requests": 24,
+        "ready": 207,
+        "heap": 6819448,
+        "canvas": 2296224,
+        "count": 954,
+        "redraw": 13.6
+      },
+      "samples": [
+        {
+          "bytes": 2070103,
+          "traffic": 59951,
+          "requests": 24,
+          "ready": 213,
+          "heap": 6815280,
+          "canvas": 2296224,
+          "count": 954,
+          "redraw": 14.3
+        },
+        {
+          "bytes": 2070103,
+          "traffic": 59951,
+          "requests": 24,
+          "ready": 195,
+          "heap": 6819448,
+          "canvas": 2296224,
+          "count": 954,
+          "redraw": 12.8
+        },
+        {
+          "bytes": 2070103,
+          "traffic": 59951,
+          "requests": 24,
+          "ready": 196,
+          "heap": 6827344,
+          "canvas": 2296224,
+          "count": 954,
+          "redraw": 13.1
+        },
+        {
+          "bytes": 2070103,
+          "traffic": 59951,
+          "requests": 24,
+          "ready": 222,
+          "heap": 6814152,
+          "canvas": 2296224,
+          "count": 954,
+          "redraw": 14.1
+        },
+        {
+          "bytes": 2070103,
+          "traffic": 59951,
+          "requests": 24,
+          "ready": 207,
+          "heap": 6839752,
+          "canvas": 2296224,
+          "count": 954,
+          "redraw": 13.6
+        }
+      ]
+    },
+    {
+      "scene": "junction",
+      "median": {
+        "bytes": 2053504,
+        "traffic": 9549,
+        "requests": 24,
+        "ready": 184,
+        "heap": 6258400,
+        "canvas": 3489724,
+        "count": 146,
+        "redraw": 2.8
+      },
+      "samples": [
+        {
+          "bytes": 2053504,
+          "traffic": 9549,
+          "requests": 24,
+          "ready": 182,
+          "heap": 6258400,
+          "canvas": 3489724,
+          "count": 146,
+          "redraw": 2.8
+        },
+        {
+          "bytes": 2053504,
+          "traffic": 9549,
+          "requests": 24,
+          "ready": 173,
+          "heap": 6268772,
+          "canvas": 3489724,
+          "count": 146,
+          "redraw": 2.7
+        },
+        {
+          "bytes": 2053504,
+          "traffic": 9549,
+          "requests": 24,
+          "ready": 187,
+          "heap": 6241252,
+          "canvas": 3489724,
+          "count": 146,
+          "redraw": 2.9
+        },
+        {
+          "bytes": 2053504,
+          "traffic": 9549,
+          "requests": 24,
+          "ready": 184,
+          "heap": 6258176,
+          "canvas": 3489724,
+          "count": 146,
+          "redraw": 2.8
+        },
+        {
+          "bytes": 2053504,
+          "traffic": 9549,
+          "requests": 24,
+          "ready": 197,
+          "heap": 6262420,
+          "canvas": 3489724,
+          "count": 146,
+          "redraw": 2.8
+        }
+      ]
+    }
+  ]
+}

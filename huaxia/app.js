@@ -32,8 +32,8 @@ function paintLabels(){
  const X=(x,y)=>project(x,y).x,Y=(x,y)=>project(x,y).y;
  if(transitMode&&z>=3){
   const tracks=network.tracks.filter(q=>q.box[0]<=r&&q.box[2]>=l&&q.box[1]<=t&&q.box[3]>=b);
-  const stops=z<11.5?[]:network.stops.filter(({p:[x,y]})=>x>=l&&x<=r&&y>=b&&y<=t);
-  c.save();drawTransit(c,{...network,tracks,stops},"all",X,Y,w,h,z,dark,boxes,seen);c.restore()
+  const stops=z<11.5?[]:network.stops.filter(({mode,p:[x,y]})=>mode!=='bus'&&mode!=='ferry'&&x>=l&&x<=r&&y>=b&&y<=t);
+  c.save();drawTransit(c,{...network,tracks,stops},X,Y,w,h,z,dark,boxes,seen);c.restore()
  }
  paintPois(c,X,Y,w,h,z,dark,boxes,seen,l,r,b,t,!transitMode);
  // City collision decisions are stable for a settled camera. Reproject
@@ -209,7 +209,8 @@ map.on('sourcedata',e=>{
  if([nation,'openmaptiles','country','points'].includes(e.sourceId))refresh(false);
  if(e.sourceId==='country'&&e.tile&&!toast)$('notice').hidden=true
 });
-map.on('load',()=>{if(!toast)$('notice').hidden=true;refresh()});
+function mapReady(){if(!toast)$('notice').hidden=true;refresh()}
+if(map.loaded())mapReady();else map.once('load',mapReady);
 map.on('error',tileError);
 map.on('webglcontextrestored',()=>{releaseRoads();recoverTiles();refresh()});
 window.addEventListener('online',()=>{recoverTiles();requestPackets(true);refresh()});

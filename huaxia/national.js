@@ -110,11 +110,14 @@ maplibregl.addProtocol('ogfbase',async ({url},controller)=>{
  return {data}
 });
 const missingTiles=new Map();
-let recoveryTimer,autoRecovery=0;
+let recoveryTimer,autoRecovery=0,lastFailure=0;
 function tileError(e){
  const id=e.sourceId,t=e.tile?.tileID?.canonical;
  if(e.error?.name==='AbortError')return;
  if(![nation,'openmaptiles','points','country'].includes(id)){console.warn(e.error);return}
+ const now=performance.now();
+ if(now-lastFailure>60000)autoRecovery=0;
+ lastFailure=now;
  if(!missingTiles.has(id))missingTiles.set(id,new Map());
  const tiles=missingTiles.get(id);
  if(t&&tiles.size<64)tiles.set(t.z+'/'+t.x+'/'+t.y,{z:t.z,x:t.x,y:t.y});

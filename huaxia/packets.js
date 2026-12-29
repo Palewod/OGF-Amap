@@ -80,6 +80,7 @@ function materialize(){
    tracks.push({p,lines,box:[l,b,r,t]})
   }
  }
+ stops.sort((a,b)=>Number(a.mode==='tram')-Number(b.mode==='tram')||b.routes.length-a.routes.length);
  network={tracks,stops,routes};
  const key=areas.join('/');
  if(key!==shapesKey){
