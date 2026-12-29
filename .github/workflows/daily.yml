@@ -24,8 +24,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install shapely==2.1.2 mapbox-vector-tile==2.2.0 pmtiles==3.7.0
-      - if: github.event_name != 'push'
-        run: python -u tools/refresh.py
+      - run: python -u tools/refresh.py
       - run: node --check huaxia/app.js
       - name: Publish only a complete generation
         id: publish

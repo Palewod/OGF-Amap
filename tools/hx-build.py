@@ -97,8 +97,14 @@ if 'detail' not in sys.argv and 'poi' not in sys.argv:
     p=Point(xy(el['lon'],el['lat']))
     if hx.covers(p):
      label=t.get('name:zh',t.get('name',''))
-     rank=0 if t.get('capital')=='yes' else 1 if label in ('新沪市','高阳府') else 2 if t.get('capital') in ('4','5') else 3
-     rows.append(('cities',p,{'name':label,'kind':t['place'],'rank':rank},[4,4,5,7][rank]))
+     level=t.get('capital') or t.get('admin_level','')
+     level=2 if level=='yes' else int(level) if level.isdigit() else 9
+     text=t.get('population','').replace(',','').replace(' ','')
+     pop=min(int(text),2147483647) if text.isdecimal() else 0
+     rank=0 if level<=3 else 1 if level<=5 else 2 if level<=6 else 3
+     # Let high-population centres enter earlier, using the same rules nationwide.
+     show=3 if rank<=1 or pop>=2000000 else 4 if rank==2 or pop>=500000 else 6
+     rows.append(('cities',p,{'name':label,'kind':t['place'],'rank':rank,'population':pop,'level':level},show))
    else:
     g=LineString(coords(el['geometry']))
     # Keep intersecting ways whole.
@@ -119,7 +125,9 @@ for k,p,layer,holes,*rest in ways:
  if k in ('water','park','block','building','underground','stationArea'):
   if len(pts)<4:continue
   g=Polygon(pts,[pairs(h) for h in holes if len(h)>=8])
-  if not g.is_valid:g=g.buffer(0)
+  if not g.is_valid:
+   geom=sh.make_valid(g)
+   g=sh.union_all([v for v in sh.get_parts(geom) if sh.get_dimensions(v)==2])
   name='areas'
   z=14 if k in ('building','underground','stationArea') else 11
   if k=='building':
@@ -139,6 +147,16 @@ for k,p,layer,holes,*rest in ways:
  if g.is_empty or not hx.intersects(g):continue
  # Keep intersecting ways whole.
  if not g.is_empty:rows.append((name,g,props,z))
+# Keep towers, elevated walkways and courtyards visible over shared outlines.
+parts=[g for _,g,props,_ in rows if props.get('part')]
+if parts:
+ tree=sh.STRtree(parts)
+ for i,(layer,g,props,z) in enumerate(rows):
+  if props.get('kind')!='building' or props.get('part'):continue
+  inside=[parts[j] for j in tree.query(g,predicate='intersects') if g.covers(parts[j].representative_point())]
+  if inside:rows[i]=(layer,g.difference(sh.union_all(inside)),props,z)
+ rows=[row for row in rows if not row[1].is_empty]
+ print('Building parts',len(parts),flush=True)
 for text,x,y,rank,*_ in places:
  if rank>4 or y<2e6:continue
  g=Point(xy(x/1e6,y/1e6))

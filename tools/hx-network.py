@@ -22,7 +22,7 @@ def center(e):
  b=e['bounds']
  return pt(dict(lon=(b['minlon']+b['maxlon'])/2,lat=(b['minlat']+b['maxlat'])/2))
 def mode(t):
- if t.get('amenity')=='bus_station' or t.get('bus')=='yes' and not t.get('railway'):return 'bus'
+ if t.get('highway')=='bus_stop' or t.get('amenity')=='bus_station' or t.get('bus')=='yes' and not t.get('railway'):return 'bus'
  if t.get('amenity')=='ferry_terminal' or t.get('ferry')=='yes':return 'ferry'
  for k in ('monorail','subway','tram','light_rail'):
   if t.get(k)=='yes' or k in (t.get('station'),t.get('railway')):return k
@@ -79,7 +79,8 @@ for rid,r in rels.items():
   if not sh.intersects(country,LineString([(a/1e6,b/1e6) for a,b in p])):continue
   ways[m['ref']]=p
  if not ways:
-  skipped.append(rid);continue
+  skipped.append(rid)
+  if not calls:continue
  ref=t.get('ref','')
  tint=t.get('colour') or t.get('color') or ''
  if re.fullmatch('[0-9a-fA-F]{6}',tint):tint='#'+tint
@@ -94,7 +95,7 @@ for rid,r in rels.items():
    entry=tracks.setdefault((wid,j),dict(p=[v for p in pts[j:j+64] for v in p],routes=[]))
    if i not in entry['routes']:entry['routes'].append(i)
  # Associate nearby station features without replacing them by synthetic stop positions.
- if k not in ('bus','ferry'):
+ if ways and k not in ('bus','ferry'):
   line=sh.MultiLineString(list(ways.values()))
   ends=[list(ways.values())[0][0],list(ways.values())[-1][-1]]
   endpointNames={t.get('from'),t.get('to')}-{None,''}
@@ -105,6 +106,7 @@ for rid,r in rels.items():
  for j,key in enumerate(calls):
   s=stops[key]
   if k=='bus' and s['mode']!='bus':continue
+  s.setdefault('members',{}).setdefault(i,[]).append(str(rid))
   link(s,i,j in (0,len(calls)-1) and len(calls)>1 and calls[0]!=calls[-1] and t.get('roundtrip')!='yes')
 for entry in tracks.values():
  p=entry['p']

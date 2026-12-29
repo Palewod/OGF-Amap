@@ -66,7 +66,7 @@ def feature(p,t,holes=[],ids=None):
  if len(p)<2 or None in p:return
  h=t.get('highway','').split('_link')[0];a=t.get('landuse');n=t.get('natural');rail=t.get('railway')
  closed=p[0]==p[-1];k=None
- if closed and t.get('building','no')!='no':k='building'
+ if closed and (t.get('building','no')!='no' or t.get('building:part','no')!='no'):k='building'
  elif closed and (n=='water' or a=='reservoir'):k='water'
  elif closed and (n in ('wood','grassland','scrub','heath') or a in ('forest','grass','recreation_ground','flowerbed') or t.get('leisure') in ('park','garden','pitch','playground','golf_course')):k='park'
  elif closed and (a in ('commercial','retail','industrial','residential') or t.get('amenity') in ('school','hospital','university')):k='block'
@@ -102,7 +102,8 @@ def feature(p,t,holes=[],ids=None):
    return float(match[1]) if match else 0
   meta=min(600,num('height') or num('building:levels')*3.2 or 9)
   base=num('min_height') or num('building:min_level')*3.2
-  if 0<base<meta:meta={'height':meta,'base':base}
+  if base>=meta and not num('height'):meta=min(600,base+meta)
+  meta={'height':meta,'base':base if 0<base<meta else 0,'part':t.get('building:part','no')!='no'}
  elif ids and k in ('major','avenue','street','service','rail','metro'):
   meta=[{key:v for key,v in t.items() if key in ('highway','railway','tunnel','bridge','layer','gauge','lanes','lanes:forward','lanes:backward','width','width:carriageway','junction','oneway','area')},ids]
  lines.append([k,[v for xy in p for v in xy],layer,[[v for xy in ring for v in xy] for ring in holes],meta])
@@ -114,6 +115,7 @@ for p in join([] if tokyo or third else coast,False):
   # Close the island outside the eastern and southern sample limits.
   p=p+[(114200000,22200000),(114200000,22287000),p[0]]
  lines.append(['land',[v for xy in p for v in xy],0,[]])
+from shapely.geometry import Polygon
 used=set()
 for rel in r.findall('relation'):
  t=tags(rel)
@@ -126,9 +128,18 @@ for rel in r.findall('relation'):
    if m.get('role')!='inner':ids.append(i)
  outer,inner=([p for p in join(g) if p[0]==p[-1]] for g in groups)
  for p in outer:
-  x,y=zip(*p);before=len(lines)
-  feature(p,t,[q for q in inner if min(x)<=q[0][0]<=max(x) and min(y)<=q[0][1]<=max(y)])
-  if len(lines)>before:used.update(i for i in ids if ways[i][1].get('building') and t.get('building'))
+  if len(p)<4:continue
+  shell=Polygon(p)
+  holes=[q for q in inner if len(q)>=4 and shell.covers(Polygon(q).representative_point())]
+  # Old-style multipolygons may carry building tags on the outer ways.
+  outline=[i for i in ids if ways[i][0][0] in p and ways[i][0][-1] in p]
+  tags_here=t
+  if not ('building' in t or 'building:part' in t):
+   parent=next((ways[i][1] for i in outline if ways[i][1].get('building') or ways[i][1].get('building:part')),None)
+   if parent: tags_here={**parent,**t}
+  feature(p,tags_here,holes)
+  if tags_here.get('building') or tags_here.get('building:part'):
+   used.update(i for i in outline if ways[i][1].get('building') or ways[i][1].get('building:part'))
 refs={e.get("id"):[a.get("ref") for a in e.findall("nd")] for e in r.findall("way")}
 for i,(p,t) in ways.items():
  if i not in used:feature(p,t,ids=refs[i])

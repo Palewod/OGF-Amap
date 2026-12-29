@@ -3,6 +3,7 @@ from pathlib import Path
 import gzip, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 import xml.etree.ElementTree as ET
 from urllib.parse import urlencode
+from partition import partition
 
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
@@ -41,7 +42,7 @@ def query(name, body, xml=False):
 def fetch():
     query('huaxia-boundary.json','rel(28652);out geom;')
     query('hx-cities.json',AREA+'node(area.a)[place=city];out;')
-    query('hx-sites.json',AREA+'(nw(area.a)[railway~"^(station|halt|tram_stop)$"];nw(area.a)[public_transport=station];);out geom;')
+    query('hx-sites.json',AREA+'(nw(area.a)[railway~"^(station|halt|tram_stop)$"];nw(area.a)[public_transport=station];node(area.a)[highway=bus_stop];);out geom;')
     query('hx-station.json',AREA+'(rel(area.a)[railway=station];rel(area.a)[public_transport=station];);out center;')
     modes='subway|tram|light_rail|monorail|train|bus|ferry'
     rels='rel(area.a)[type=route][route~"^('+modes+')$"];'
@@ -52,7 +53,7 @@ def fetch():
     areas=read(TOOLS/'areas.json')
     # Combine adjacent windows in one Overpass set, deduplicating ways and nodes.
     parts=''.join('nw('+','.join(map(str,box))+');' for box in areas)
-    query('测试用地图3.osm','('+parts+');(._;rel(bw)[type=multipolygon];);(._;>;);out body qt;',True)
+    query('测试用地图3.osm','('+parts+');(._;rel(bw)[type~"^(multipolygon|building)$"];);(._;>;);out body qt;',True)
 
 def build():
     for script,args in [('build',['测试用地图3.osm']),('hx-build',[]),('hx-build',['poi']),('hx-network',[])]:
@@ -82,8 +83,10 @@ def publish(out):
         require(raw.startswith(b'PMTiles') and len(raw)>.75*prev,key+' archive incomplete')
         for i in range(0,len(raw),131072):
             files[f'{key}-{i//131072}.bin']=raw[i:i+131072]
+    files.update(partition(out))
     version=hashlib.sha256(b''.join(files[k] for k in sorted(files))).hexdigest()[:16]
     for name,data in files.items():
+        (LIVE/name).parent.mkdir(exist_ok=True)
         (LIVE/name).write_bytes(data)
     for p in [ROOT/'index.html',LIVE/'index.html',LIVE/'app.js']:
         s=p.read_text('utf8')
