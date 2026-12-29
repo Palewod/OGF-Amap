@@ -14,6 +14,38 @@ function stopTier(stop,z,choice){
  if(z>=(tram?13:11.5)&&stop.terminals.some(i=>choice==='all'||i===Number(choice)))return 1;
  return 0
 }
+// Derive display colours once per source colour and theme. Keep source
+// values intact for identifying services that share the same line colour.
+const routeInks=[new Map(),new Map()];
+let colourParser;
+function routeInk(source,dark){
+ const cache=routeInks[Number(dark)];
+ if(cache.has(source))return cache.get(source);
+ // Canvas resolves CSS names and short hex as well as six-digit hex.
+ colourParser??=document.createElement('canvas').getContext('2d');
+ colourParser.fillStyle='#718096';
+ colourParser.fillStyle=source;
+ const hex=colourParser.fillStyle;
+ const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+ const hi=Math.max(...rgb),lo=Math.min(...rgb),mid=(hi+lo)/2;
+ const saturation=hi===lo?0:(hi-lo)/(1-Math.abs(2*mid-1));
+ // Smoothly compress saturation above 45%, preserving hue and muted colours.
+ const excess=Math.max(0,saturation-.45);
+ const scale=1-.32*excess/.55;
+ const channels=rgb.map(v=>mid+(v-mid)*scale);
+ const luma=channels[0]*.2126+channels[1]*.7152+channels[2]*.0722;
+ // Lift dark strokes on night maps and shade pale strokes on light maps.
+ const mix=dark&&luma<.58 ? .78*(.58-luma)/(1-luma):
+           !dark&&luma>.55 ? .82*(luma-.55)/luma:0;
+ const values=channels.map(v=>Math.round(255*(v*(1-mix)+(dark?mix:0))));
+ const linear=values.map(v=>(v/255<=.04045?v/3294.6:((v/255+.055)/1.055)**2.4));
+ const light=linear[0]*.2126+linear[1]*.7152+linear[2]*.0722;
+ const ink={color:'rgb('+values.join(',')+')',text:light>.179?'#101622':'#fff',
+  opacity:.95-.10*excess/.55};
+ cache.set(source,ink);
+ return ink
+}
+
 // Clip in ground coordinates before perspective division. A point behind
 // the camera can otherwise project to the opposite side of the screen.
 function transitClipper(w,h){
@@ -82,14 +114,14 @@ function drawTransit(g,network,choice,X,Y,w,h,z,dark,boxes,seen){
      const u=x-dy/len*shift,v=y+dx/len*shift;
      if(j)path.lineTo(u,v);else path.moveTo(u,v)
     });
-    runs.push({path,width,color:line.color,tram,id})
+    runs.push({path,width,ink:routeInk(line.color,dark),tram,id})
    })
   }
  }
  runs.sort((a,b)=>Number(a.tram)-Number(b.tram)||a.id-b.id);
  for(const border of [true,false])for(const run of runs){
-  g.lineWidth=run.width+(border?Math.min(1.1,run.width*.35):0);g.strokeStyle=border?halo:run.color;
-  g.globalAlpha=border?.48:z>=19?.69:.98;g.stroke(run.path)
+  g.lineWidth=run.width+(border?Math.min(1.1,run.width*.35):0);g.strokeStyle=border?halo:run.ink.color;
+  g.globalAlpha=border ? .40 : run.ink.opacity*(1-.29*Math.min(1,Math.max(0,z-18)));g.stroke(run.path)
  }
  g.globalAlpha=1;
  const factor=Math.max(.88,symbolScale(z)),startBox=boxes.length;
@@ -118,7 +150,7 @@ function drawTransit(g,network,choice,X,Y,w,h,z,dark,boxes,seen){
  }
  for(const {x,y,stop,line,tram,small} of labels){
   if(small){
-   g.fillStyle=line.color;g.strokeStyle=halo;g.lineWidth=1.3;g.beginPath();g.arc(x,y,tram?3.2:4.6,0,Math.PI*2);g.fill();g.stroke()
+   g.fillStyle=routeInk(line.color,dark).color;g.strokeStyle=halo;g.lineWidth=1.3;g.beginPath();g.arc(x,y,tram?3.2:4.6,0,Math.PI*2);g.fill();g.stroke()
   }else stationIcon(g,x,y,stop.mode,tram?20:23)
  }
  for(const {x,y,stop,line,tram,small} of labels){
@@ -136,8 +168,8 @@ function drawTransit(g,network,choice,X,Y,w,h,z,dark,boxes,seen){
    seen.add(name);g.strokeStyle=halo;g.lineWidth=3.5;g.fillStyle=dark?'#edf5ff':'#404a57';g.strokeText(name,u,v);g.fillText(name,u,v);
    if(badge){
     g.font='600 10px '+mapTypeface(network.tokyo);const bw=g.measureText(ref).width+10,bx=u===x?u:u+side*(bw/2-half+4);
-    g.fillStyle=line.color;g.beginPath();g.roundRect(bx-bw/2,v+11,bw,15,3);g.fill();
-    g.fillStyle='#fff';g.fillText(ref,bx,v+19)
+    g.fillStyle=routeInk(line.color,dark).color;g.beginPath();g.roundRect(bx-bw/2,v+11,bw,15,3);g.fill();
+    g.fillStyle=routeInk(line.color,dark).text;g.fillText(ref,bx,v+19)
    }
    break
   }
