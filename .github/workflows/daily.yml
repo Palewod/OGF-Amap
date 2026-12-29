@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/daily.yml', 'tools/**']
+    paths: ['.github/workflows/daily.yml']
 permissions:
   contents: write
   pages: write
@@ -15,6 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   refresh:
+    environment: github-pages
     runs-on: macos-latest
     timeout-minutes: 150
     steps:
@@ -23,7 +24,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install shapely==2.1.2 mapbox-vector-tile==2.2.0 pmtiles==3.7.0
-      - run: python -u tools/refresh.py
+      - if: github.event_name != 'push'
+        run: python -u tools/refresh.py
       - run: node --check huaxia/app.js
       - name: Publish only a complete generation
         id: publish
@@ -41,5 +43,7 @@ jobs:
         with:
           path: public
       - uses: actions/deploy-pages@v4
+
+
 
 
