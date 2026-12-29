@@ -137,7 +137,7 @@ const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
 const blocks=new Map(),blockSize=131072;
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<=640;
 const pixelScale=Math.min(devicePixelRatio,2,Math.sqrt(3500000/(innerWidth*innerHeight)));
-const dataVersion='m4-1cc1a8ac93f0f851';
+const dataVersion='2a28da80e3f0b575';
 function block(url,size){
  if(blocks.has(url)){
   const p=blocks.get(url);blocks.delete(url);blocks.set(url,p);return p
@@ -149,7 +149,7 @@ function block(url,size){
  if(blocks.size>=(mobile?16:28))blocks.delete(blocks.keys().next().value);
  blocks.set(url,p);return p
 }
-for(const [name,length] of Object.entries({"hx":609409,"hx-poi":181674,"hx-detail":17061615})){
+for(const [name,length] of Object.entries({"hx":609409,"hx-poi":181674,"hx-detail":17122681})){
  const key=new URL(name+'.pmtiles',document.baseURI).href;
  protocol.add(new pmtiles.PMTiles({getKey:()=>key,async getBytes(offset,count,signal){
   const end=Math.min(offset+count,length),first=Math.floor(offset/blockSize);
@@ -214,6 +214,6 @@ map.on('style.load',addDetails);
 map.on('zoomend',addDetails);
 preferDetailedBuildings(map);map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
-<script src="fflate.js?v=082"></script><script src="station.js?v=m4"></script><script src="app.js?v=1cc1a8ac93f0f851&ui=m4"></script></html>
+<script src="fflate.js?v=082"></script><script src="station.js?v=m4"></script><script src="app.js?v=2a28da80e3f0b575&ui=m4"></script></html>
 
 
