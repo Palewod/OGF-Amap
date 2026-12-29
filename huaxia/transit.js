@@ -14,37 +14,77 @@ function stopTier(stop,z,choice){
  if(z>=(tram?13:11.5)&&stop.terminals.some(i=>choice==='all'||i===Number(choice)))return 1;
  return 0
 }
+// Clip in ground coordinates before perspective division. A point behind
+// the camera can otherwise project to the opposite side of the screen.
+function transitClipper(w,h){
+ const M=maplibregl.MercatorCoordinate;
+ const corner=(x,y)=>M.fromLngLat(map.unproject([x,y]));
+ const quad=[corner(-32,-32),corner(w+32,-32),corner(w+32,h+32),corner(-32,h+32)];
+ const edges=quad.map((a,i)=>{
+  const b=quad[(i+1)%4];
+  return p=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x)
+ });
+ return coords=>{
+  const parts=[];
+  let a,part;
+  for(let j=0;j<coords.length;j+=2){
+   const b=M.fromLngLat([coords[j]/1e6,coords[j+1]/1e6]);
+   if(a){
+    let lo=0,hi=1;
+    for(const distance of edges){
+     const u=distance(a),v=distance(b);
+     if(u<0&&v<0){hi=-1;break}
+     if(u<0)lo=Math.max(lo,u/(u-v));
+     if(v<0)hi=Math.min(hi,u/(u-v))
+    }
+    if(lo<hi){
+     const point=t=>{
+      const q=new M(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t).toLngLat();
+      return [q.lng*1e6,q.lat*1e6]
+     };
+     if(!part||lo>0){part=lo?point(lo):[coords[j-2],coords[j-1]];parts.push(part)}
+     if(hi<1){part.push(...point(hi));part=null}
+     else part.push(coords[j],coords[j+1])
+    }else part=null
+   }
+   a=b
+  }
+  return parts
+ }
+}
 function drawTransit(g,network,choice,X,Y,w,h,z,dark,boxes,seen){
  const {routes,tracks,stops}=network,active=i=>choice==='all'?!['bus','ferry'].includes(routes[i].mode):Number(choice)===i;
  const halo=dark?'#142338':'#f9fcff',ink=dark?'#f5faff':'#162c43';
  g.save();g.lineCap=g.lineJoin='round';
- const runs=[];
+ const runs=[],clip=map.getPitch()>0?transitClipper(w,h):p=>[p];
  for(const track of tracks){
-  const ids=track.routes,p=z<10&&track.overview||track.p;
+  const ids=track.routes,source=z<10&&track.overview||track.p;
   const lines=ids.filter(active).filter((id,i,a)=>a.findIndex(k=>routes[k].color===routes[id].color)===i);
   if(z<15&&lines.length>2)lines.length=2;
   if(lines.length>4)lines.length=4;
   if(!lines.length)continue;
-  const points=[];
-  for(let j=0;j<p.length;j+=2){
-   const x=X(p[j],p[j+1]),y=Y(p[j],p[j+1]);
-   if(z>=12||j===0||j===p.length-2||Math.hypot(x-points.at(-1)[0],y-points.at(-1)[1])>=1)points.push([x,y])
+  for(const p of clip(source)){
+   const points=[];
+   for(let j=0;j<p.length;j+=2){
+    const x=X(p[j],p[j+1]),y=Y(p[j],p[j+1]);
+    if(z>=12||j===0||j===p.length-2||Math.hypot(x-points.at(-1)[0],y-points.at(-1)[1])>=1)points.push([x,y])
+   }
+   if(points.length<2||points.every(p=>p[0]<-24)||points.every(p=>p[0]>w+24)||points.every(p=>p[1]<-24)||points.every(p=>p[1]>h+24))continue;
+   // Orient neighbouring tracks alike to keep stripe order stable.
+   if(source[0]>source.at(-2))points.reverse();
+   lines.forEach((id,i)=>{
+    const line=routes[id],tram=line.mode==='tram';
+    const width=routeWidth(z,tram,lines.length);
+    const shift=(i-(lines.length-1)/2)*width;
+    const path=new Path2D();
+    points.forEach(([x,y],j)=>{
+     const a=points[j-1]||points[j],b=points[j+1]||points[j],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+     const u=x-dy/len*shift,v=y+dx/len*shift;
+     if(j)path.lineTo(u,v);else path.moveTo(u,v)
+    });
+    runs.push({path,width,color:line.color,tram,id})
+   })
   }
-  if(points.length<2||points.every(p=>p[0]<-24)||points.every(p=>p[0]>w+24)||points.every(p=>p[1]<-24)||points.every(p=>p[1]>h+24))continue;
-  // Orient neighbouring tracks alike to keep stripe order stable.
-  if(p[0]>p.at(-2))points.reverse();
-  lines.forEach((id,i)=>{
-   const line=routes[id],tram=line.mode==='tram';
-   const width=routeWidth(z,tram,lines.length);
-   const shift=(i-(lines.length-1)/2)*width;
-   const path=new Path2D();
-   points.forEach(([x,y],j)=>{
-    const a=points[j-1]||points[j],b=points[j+1]||points[j],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
-    const u=x-dy/len*shift,v=y+dx/len*shift;
-    if(j)path.lineTo(u,v);else path.moveTo(u,v)
-   });
-   runs.push({path,width,color:line.color,tram,id})
-  })
  }
  runs.sort((a,b)=>Number(a.tram)-Number(b.tram)||a.id-b.id);
  for(const border of [true,false])for(const run of runs){
@@ -106,3 +146,4 @@ function drawTransit(g,network,choice,X,Y,w,h,z,dark,boxes,seen){
  for(let i=startBox;i<boxes.length;i++)boxes[i]=boxes[i].map(n=>n*factor);
  g.restore()
 }
+
