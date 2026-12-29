@@ -46,11 +46,30 @@ function labels(){
   c.fillStyle=dark?(rank<2?'#ebf3ff':'#becfe4'):(rank<2?'#233d56':'#43596b');c.strokeText(name,x,y);c.fillText(name,x,y)
  }
 }
-function refresh(){
+// Coalesce tile bursts without postponing the first available road frame.
+let roadFrame=0, roadTimer=0, nextRoadDraw=0;
+function scheduleRoads(immediate){
+ if(immediate){clearTimeout(roadTimer);roadTimer=0;nextRoadDraw=0}
+ if(roadFrame||roadTimer||map.isMoving())return;
+ if(map.getZoom()<roadZoom){canvasStats={};return}
+ const wait=nextRoadDraw-performance.now();
+ if(wait>0){
+  roadTimer=setTimeout(()=>{roadTimer=0;scheduleRoads(false)},wait);
+  return
+ }
+ roadFrame=requestAnimationFrame(()=>{
+  roadFrame=0;
+  if(map.isMoving()||map.getZoom()<roadZoom||!map.getSource('openmaptiles'))return;
+  drawOnlineRoads();
+  nextRoadDraw=performance.now()+80
+ })
+}
+function refresh(cameraOrStyle=true){
+ if(cameraOrStyle)scheduleRoads(true);
  clearTimeout(pending);pending=setTimeout(()=>{
  if(map.isMoving()||!map.getSource('openmaptiles'))return;
  const z=map.getZoom(),query=(sourceLayer,s='openmaptiles')=>map.querySourceFeatures(s,{sourceLayer});
- if(z>=roadZoom)drawOnlineRoads();else canvasStats={};
+
  const unique=new Map();
  if(z>=12)for(const f of query('poi','points')){
   const [x,y]=f.geometry.coordinates,{kind,name}=f.properties;
@@ -156,7 +175,10 @@ map.on('load',()=>{
  }
  applyTheme();update();refresh()
 });
-map.on('sourcedata',e=>{if([nation,'openmaptiles','country','points'].includes(e.sourceId))refresh()});
+map.on('sourcedata',e=>{
+ if(e.sourceId==='openmaptiles'||e.sourceId===nation)scheduleRoads(false);
+ if([nation,'openmaptiles','country','points'].includes(e.sourceId))refresh(false)
+});
 map.on('error',e=>{if(e.sourceId===nation){if(!error)notify('全国底图暂时不可用，已保留本地数据');return}console.error(e.error);error=true;notify('瓦片读取失败，请刷新重试',0)});
 data('network').then(n=>{
  network=n;

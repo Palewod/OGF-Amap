@@ -23,8 +23,9 @@ function drawOnlineRoads(){
  // Use the original OGF tags wherever available.
  if(!features.length)features.push(...nationalRoads());
  for(const f of features){
-  const p=f.properties,g=f.geometry;
+  const p=f.properties;
   if(transitMode&&!p.railway)continue;
+  const g=f.geometry;
   let highway=p.class==='minor'?(['living_street','unclassified'].includes(p.subclass)?p.subclass:'residential'):p.class;
   if(p.railway)highway=undefined;
   if(+p.ramp&&/^(motorway|trunk|primary|secondary|tertiary)$/.test(highway))highway+='_link';
@@ -37,7 +38,7 @@ function drawOnlineRoads(){
     const ix=Math.round(x*2**30),iy=Math.round(y*2**30),coord=ix+','+iy;
     let key=refs.get(coord);
     // Resolve rounding at the MVT grid only within this same way.
-    if(!key)for(let i=-1;i<=1&&!key;i++)for(let j=-1;j<=1&&!key;j++)key=refs.get((ix+i)+','+(iy+j));
+    if(refs.size&&!key)for(let i=-1;i<=1&&!key;i++)for(let j=-1;j<=1&&!key;j++)key=refs.get((ix+i)+','+(iy+j));
     key??=coord;
     if(prev&&prev.key!==key){
      const [X,Y]=prev.point,[u,t]=point;

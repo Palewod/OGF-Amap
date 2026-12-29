@@ -113,7 +113,7 @@ body #themes{font-size:22px}body #north{top:64px}
 <button id="online">全境</button><label for="iconSize">图标大小<output id="sizeText">16 px</output></label><input type="range" id="iconSize" min="12" max="26" value="16"></section></nav>
 <div id="notice"  role="status">正在加载地图…</div>
 <dialog id="panel"><form><h3></h3><label><span></span><input type="search" autocomplete="off"></label><button class="primary">前往</button> <button type="button" id="share">分享位置</button><button type="button" id="api">返回千户</button><button type="button" id="closeBtn" aria-label="关闭">×</button><div id="results"></div></form></dialog>
-<script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="transport.js?v=hx5"></script><script src="roads.js?v=hx5"></script>
+<script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="transport.js?v=hx6"></script><script src="roads.js?v=hx6"></script>
 <script src="national.js?v=hx5"></script><script src="icons.js?v=hx5"></script><script src="transit.js?v=hx5"></script><script>
 const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
 
@@ -165,4 +165,4 @@ const map=new maplibregl.Map({container:'map',hash:true,...focus,maxZoom:22,canv
 ]}});
 map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
-<script src="app.js?v=hx5"></script></html>
+<script src="app.js?v=hx6"></script></html>

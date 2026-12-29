@@ -123,7 +123,7 @@ const settings=roadDefaults;let renderedLaneLines=0;
     }
     // Ground lengths follow the same projection as the road. Never restart
     // the dash at intermediate vertices, including samples on rounded bends.
-    function laneMarkings(road, id, mpp, dash, output) {
+    function laneMarkings(road, mpp, dash, output) {
       const { lanes, oneway } = road.info;
       const sections = markedSections(road);
       if (!sections.length) return;
@@ -152,11 +152,9 @@ const settings=roadDefaults;let renderedLaneLines=0;
         const white = type === "white";
         const color = white ? "#ffffff" : "#ffea80";
         const width = Math.min(lane * 0.3, Math.max(white ? 0.8 : 1, (white ? 0.15 : 0.18) / mpp)).toFixed(3);
-        const pattern = type === "double" ? "none" : dash;
-        output.push('<path class="ogf-road-lanes" data-way="' + id + '" data-marking="' + type + '" d="' + d +
-          '" fill="none" stroke="' + color + '" stroke-width="' + width + '" stroke-dasharray="' + pattern +
-          '" stroke-linecap="butt" style="fill:none !important;stroke:' + color + ' !important;stroke-opacity:1 !important;' +
-          'stroke-width:' + width + 'px !important;stroke-dasharray:' + pattern + ' !important;stroke-linecap:butt !important"/>');
+
+        output.push({kind:'ogf-road-lanes',path:new Path2D(d),stroke:color,width:+width,cap:'butt',dash:type==='double'?[]:dash});
+
       }
       if (paths.white || paths.yellow || paths.double) renderedLaneLines += lanes - 1;
     }
@@ -461,12 +459,12 @@ const settings=roadDefaults;let renderedLaneLines=0;
         const end=start+length;
         const pad=Math.min(.28/mpp,h*.12);
         bar(end+.75/mpp,end+1.15/mpp,-h+pad,arm.road.info.oneway?h-pad:-pad*.35);
-        output.push('<path class="ogf-stop" d="'+path+'" fill="#f8fafb" stroke="none"/>');
+        output.push(filled('ogf-stop',path));
         path=stripes;
       }
-      output.push('<path class="ogf-zebra" data-way="'+String(arm.road.way.id).replace(/[^a-zA-Z0-9_-]/g,"")+
-        '" data-approach="'+(-arm.step===1?"forward":"backward")+'" d="'+path+
-        '" fill="#f8fafb" stroke="none" style="fill:#f8fafb!important;stroke:none!important;fill-opacity:1!important"/>');
+      output.push(filled('ogf-zebra',path));
+
+
     }
     function signalCrossings(origin,arms,dir,mpp,output){
       if(dir===null || !arms.length)return;
@@ -484,7 +482,7 @@ const settings=roadDefaults;let renderedLaneLines=0;
           const h=other.half,pad=Math.min(.28/mpp,h*.12);
           const d=ringPath([[.75,-h+pad],[1.15,-h+pad],[1.15,-pad*.35],[.75,-pad*.35]]
             .map(([t,u])=>edgePoint(origin,other,back+t/mpp,u)));
-          output.push('<path class="ogf-stop" d="'+d+'" fill="#f8fafb" stroke="none" style="fill:#f8fafb!important;stroke:none!important"/>');
+          output.push(filled('ogf-stop',d));
         }
         for(const a of arms)cut(a,(a===ref?front:back)+1.55/mpp);
         return;
@@ -577,34 +575,25 @@ const settings=roadDefaults;let renderedLaneLines=0;
       emit(distance[distance.length - 1]);
       return result;
     }
-    // Presentation attributes alone lose to host rules such as ".layer-osm path {fill:none}".
-    // Keep the paint on the actual paths, including the junction infill. Group opacity
-    // remains adjustable, and the manifest stylesheet covers pages blocking inline CSS.
-    const asphaltStyle = ' style="fill:' + roadSurfaceColor +
-      ' !important;fill-opacity:1 !important;fill-rule:nonzero !important;stroke:none !important"';
+    // Keep paths separate to preserve winding and tunnel opacity at intersections.
+    function filled(kind,d,fill='#f8fafb'){
+      return {kind,path:new Path2D(d),fill};
+    }
     function drawRoads(roads, patches, mpp, crossings) {
-      const outlines = [], fills = [], markings = [];
-      const dash = (dashMeters / mpp).toFixed(3) + " " + (gapMeters / mpp).toFixed(3);
-      const shortDash=(8 / mpp).toFixed(3)+" "+(7 / mpp).toFixed(3);
-      for (const road of roads) {
-        const { way, info, surface } = road;
-        const id = String(way.id).replace(/[^a-zA-Z0-9_-]/g, "");
-        outlines.push(road.curb ?? surface);
-        fills.push('<g class="ogf-road" data-way="' + id + '" data-lanes="' + info.lanes +
-          '" data-width="' + (Math.round(info.width * 100) / 100) +
-          '"><path class="ogf-road-surface" d="' + surface + '" fill="' + roadSurfaceColor + '"' + asphaltStyle + '/></g>');
-        if (!settings.showLanes || info.lanes < 2) continue;
-        laneMarkings(road, id, mpp, majorHighways.has(way.tags.highway)?dash:shortDash, markings);
+      const outlines=[], fills=[], markings=[];
+      const pattern=(a,b)=>[a,b].map(n=>+(n/mpp).toFixed(3));
+      const dash=pattern(dashMeters,gapMeters),shortDash=pattern(8,7);
+      for(const road of roads){
+        outlines.push(road.curb ?? road.surface);
+        fills.push(filled('ogf-road-surface',road.surface,roadSurfaceColor));
+        if(settings.showLanes && road.info.lanes>=2)
+          laneMarkings(road,mpp,majorHighways.has(road.way.tags.highway)?dash:shortDash,markings);
       }
-      // Stroke every edge first, then cover all internal seams with opaque asphalt.
-      // Group opacity is applied once, including at intersections.
-      const curb = Math.min(6, Math.max(0.85, 0.38 / mpp));
-      const joints = patches.join("");
-      const curbStyle = ' style="fill:none !important;stroke:' + roadEdgeColor + ' !important;stroke-width:' +
-        (2 * curb).toFixed(2) + 'px !important;stroke-opacity:1 !important;stroke-dasharray:none !important;stroke-linejoin:round !important"';
-      return '<path class="ogf-road-curb" fill="none" stroke="' + roadEdgeColor +
-        '" stroke-linejoin="round" stroke-width="' + (2 * curb).toFixed(2) + '" d="' + outlines.join("") + joints +
-        '"' + curbStyle + '/>' + fills.join("") + patches.filter(Boolean).map(d=>'<path class="ogf-road-junction" d="'+d+'" fill="'+roadSurfaceColor+'"/>').join('') + markings.join("") + crossings.join("");
+      for(const d of patches)if(d)fills.push(filled('ogf-road-junction',d,roadSurfaceColor));
+      const curb=Math.min(6,Math.max(.85,.38/mpp));
+      const edge={kind:'ogf-road-curb',path:new Path2D(outlines.join('')+patches.join('')),
+        stroke:roadEdgeColor,width:+(2*curb).toFixed(2),cap:'round',dash:[]};
+      return [edge,...fills,...markings,...crossings];
     }
 
     // Use iD's OSM line stack. Leave the original geometry in place for picking,
@@ -690,7 +679,8 @@ const settings=roadDefaults;let renderedLaneLines=0;
         const crossings=[];
         const patches=rail?[]:junctions(nodes,mpp,crossings).concat(caps);
 
-        const svg=rail?drawRail(roads,caps,mpp):drawRoads(roads,patches,mpp,crossings);
+        if(!rail)return {tunnel,ink:drawRoads(roads,patches,mpp,crossings)};
+        const svg=drawRail(roads,caps,mpp);
         const ink=[];
         for(const [tag] of svg.matchAll(/<path [^>]*>/g)){
           const attr=k=>tag.match(new RegExp(' '+k+'="([^"]*)"'))?.[1];
@@ -701,5 +691,4 @@ const settings=roadDefaults;let renderedLaneLines=0;
         return {tunnel,ink}
       })
 }
-
 
