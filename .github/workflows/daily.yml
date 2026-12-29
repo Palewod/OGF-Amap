@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/daily.yml']
+    paths: ['.github/workflows/daily.yml', 'tools/**']
 permissions:
   contents: write
   pages: write
@@ -41,3 +41,4 @@ jobs:
         with:
           path: public
       - uses: actions/deploy-pages@v4
+

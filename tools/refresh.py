@@ -108,6 +108,18 @@ if __name__=='__main__':
                 shutil.copy(source/'测试用地图/测试用地图3.osm','.')
             build()
             if len(sys.argv)==1: publish(Path('huaxia'))
-            else: print('Local rehearsal only')
+            else:
+                ROOT=Path(tmp)/'preview'
+                (ROOT/'huaxia').mkdir(parents=True)
+                for f in ['index.html','huaxia/index.html','huaxia/app.js']:
+                    shutil.copy(LIVE.parent/f,ROOT/f)
+                source_live=LIVE
+                for f in LIVE.glob('*.bin'): shutil.copy(f,ROOT/'huaxia')
+                LIVE=ROOT/'huaxia'
+                publish(Path('huaxia'))
+                ROOT=source_live.parent
+                print('Local rehearsal only')
         finally:
             os.chdir(ROOT)
+
+

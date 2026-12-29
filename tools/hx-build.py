@@ -107,7 +107,7 @@ if 'detail' not in sys.argv and 'poi' not in sys.argv:
 if 'overview' in sys.argv:sys.exit()
 ways,places,signals,network=json.loads(Path('third.js').read_text(encoding='utf8').strip()[12:-1])
 if 'poi' in sys.argv:
- exec(Path('hx-poi.py').read_text(encoding='utf-8-sig'));sys.exit()
+ exec(Path(__file__).with_name('hx-poi.py').read_text(encoding='utf-8-sig'));sys.exit()
 rows=[]
 def pairs(p):return [xy(x/1e6,y/1e6) for x,y in zip(p[::2],p[1::2])]
 seen=set()
@@ -145,6 +145,7 @@ for text,x,y,rank,*_ in places:
  if hx.covers(g):rows.append(('labels',g,{'name':text,'rank':rank},12 if rank<2 else 15))
 print(collections.Counter(r[0] for r in rows),flush=True)
 pack('hx-detail',rows,11,16)
+
 
 
 
