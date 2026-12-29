@@ -88,13 +88,14 @@ def publish(out):
     for name,data in files.items():
         (LIVE/name).parent.mkdir(exist_ok=True)
         (LIVE/name).write_bytes(data)
-    for p in [ROOT/'index.html',LIVE/'index.html',LIVE/'app.js']:
+    legacy="const dataVersion=" not in (ROOT/'index.html').read_text('utf8')
+    for p in [ROOT/'index.html',LIVE/'index.html']+([LIVE/'app.js'] if legacy else []):
         s=p.read_text('utf8')
         if p.suffix=='.html':
             s,n=re.subn(r'Object.entries\(\{"hx":[^}]+\}\)', 'Object.entries('+json.dumps(lengths,separators=(',',':'))+')',s)
             require(n==1,'missing archive manifest')
-        s,n=re.subn(r'(\.bin\?v=|app\.js\?v=)[\w-]+',lambda m:m[1]+version,s)
-        require(n>=1,'missing cache key')
+        s,n=re.subn(r"(\.bin\?v=|const dataVersion='|app\.js\?v=)[\w-]+",lambda m:m[1]+version,s)
+        require(n==(1 if p.suffix=='.js' else 2),'missing cache key')
         p.write_text(s,'utf8')
     print('Validated',version,lengths)
 
