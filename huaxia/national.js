@@ -49,3 +49,52 @@ function nationalRoads(){
   return [{geometry:f.geometry,properties:{...p,railway,oneway:p.oneway===1?'yes':p.oneway===-1?'-1':'no'}}]
  })
 }
+
+// The online tiles provide building heights in metres, including elevated parts.
+function nationalBuildings(){
+ nationalColors['hx-buildings']='#d3d8df';
+ return {id:'hx-buildings',type:'fill-extrusion',source:nation,'source-layer':'building',minzoom:14,
+  paint:{'fill-extrusion-color':'#526c8a',
+   'fill-extrusion-base':['max',0,['to-number',['get','render_min_height'],0]],
+   'fill-extrusion-height':['max',0,['to-number',['get','render_height'],9]]}}
+}
+
+// Match footprints, not camera position, so one view can span both sources.
+// The two tile sets use different IDs and slightly different quantization.
+function preferDetailedBuildings(map){
+ let pending,last='';
+ function update(){
+  if(map.isMoving()||map.getZoom()<14)return;
+  const bins=new Map(),hidden=new Set();
+  function center(f){
+   const g=f.geometry,ring=g.type==='Polygon'?g.coordinates[0]:g.coordinates[0][0];
+   let l=Infinity,b=Infinity,r=-Infinity,t=-Infinity;
+   for(const [x,y] of ring){l=Math.min(l,x);r=Math.max(r,x);b=Math.min(b,y);t=Math.max(t,y)}
+   return [(l+r)*.5,(t+b)*.5,r-l,t-b]
+  }
+  const cell=.000035;
+  for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'areas',filter:['==',['get','kind'],'building']})){
+   const p=center(f),key=Math.floor(p[0]/cell)+','+Math.floor(p[1]/cell);
+   if(!bins.has(key))bins.set(key,[]);
+   bins.get(key).push(p)
+  }
+  if(bins.size)for(const f of map.querySourceFeatures(nation,{sourceLayer:'building'})){
+   if(f.id==null||hidden.has(f.id))continue;
+   const p=center(f),x=Math.floor(p[0]/cell),y=Math.floor(p[1]/cell);
+   search:for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++){
+    const match=bins.get(i+','+j)?.some(q=>p.every((v,k)=>Math.abs(v-q[k])<cell*(k<2?1:1.5)));
+    if(match){hidden.add(f.id);break search}
+   }
+  }
+  const ids=[...hidden].sort((a,b)=>a-b),key=ids.join(',');
+  if(last===key)return;
+  last=key;
+  map.setFilter('hx-buildings',ids.length?['!', ['in',['id'],['literal',ids]]]:null)
+ }
+ function schedule(){
+  if(map.getZoom()<14||map.isMoving())return;
+  clearTimeout(pending);pending=setTimeout(update,100)
+ }
+ map.on('moveend',schedule);
+ map.on('sourcedata',e=>{if(e.sourceId===nation||e.sourceId==='openmaptiles')schedule()})
+}

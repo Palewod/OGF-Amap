@@ -86,6 +86,6 @@ function drawOnlineRoads(){
  }
  const coordinates=[[0,0],[width,0],[width,height],[0,height]].map(([x,y])=>new maplibregl.MercatorCoordinate(left+x/scale,top+y/scale).toLngLat().toArray());
  map.addSource('obi',{type:'canvas',canvas,coordinates,animate:false});
- const before=map.getLayer('building-3d')?'building-3d':map.getStyle().layers.find(l=>l.type==='symbol')?.id;
+ const before=map.getLayer('hx-buildings')?'hx-buildings':map.getStyle().layers.find(l=>l.type==='symbol')?.id;
  map.addLayer({id:'obi-road',type:'raster',source:'obi',minzoom:roadZoom,paint:{'raster-fade-duration':0}},before)
 }

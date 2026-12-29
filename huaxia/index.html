@@ -113,8 +113,8 @@ body #themes{font-size:22px}body #north{top:64px}
 <button id="online">全境</button><label for="iconSize">图标大小<output id="sizeText">16 px</output></label><input type="range" id="iconSize" min="12" max="26" value="16"></section></nav>
 <div id="notice"  role="status">正在加载地图…</div>
 <dialog id="panel"><form><h3></h3><label><span></span><input type="search" autocomplete="off"></label><button class="primary">前往</button> <button type="button" id="share">分享位置</button><button type="button" id="api">返回千户</button><button type="button" id="closeBtn" aria-label="关闭">×</button><div id="results"></div></form></dialog>
-<script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="transport.js?v=hx6"></script><script src="roads.js?v=hx6"></script>
-<script src="national.js?v=hx5"></script><script src="icons.js?v=hx5"></script><script src="transit.js?v=hx8"></script><script>
+<script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="transport.js?v=hx6"></script><script src="roads.js?v=hx9"></script>
+<script src="national.js?v=hx9"></script><script src="icons.js?v=hx5"></script><script src="transit.js?v=hx8"></script><script>
 const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
 
 const blocks=new Map(),blockSize=131072;
@@ -161,8 +161,10 @@ const map=new maplibregl.Map({container:'map',hash:true,...focus,maxZoom:22,canv
  fill('block','#33435b'),fill('park','#115454'),fill('water','#143361'),fill('underground','#746897',.42),fill('stationArea','#547fc3',.52),
  road('stream',['stream'],'#194477',2),road('path',['path','pier'],'#4e6378',.75),road('street',['street','service'],'#263040',2.4),
  road('avenue',['avenue'],'#445569',3.6),road('major',['major'],'#566981',4.4),road('rail',['rail','metro'],'#7186a0',1),
+ nationalBuildings(),
  detail('building-3d','fill-extrusion','areas',is('building'),{'fill-extrusion-color':'#526c8a','fill-extrusion-base':['coalesce',['get','base'],0],'fill-extrusion-height':['get','height']})
 ]}});
-map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+preferDetailedBuildings(map);map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
 <script src="fflate.js?v=082"></script><script src="app.js?v=1cc1a8ac93f0f851"></script></html>
+
