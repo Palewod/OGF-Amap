@@ -84,6 +84,38 @@ function transitClipper(w,h){
   return parts
  }
 }
+function strokeTracks(g,{runs,halo,z}){
+ g.save();g.lineCap=g.lineJoin='round';
+ for(const border of [true,false])for(const run of runs){
+  g.lineWidth=run.width+(border?Math.min(1.1,run.width*.35):0);g.strokeStyle=border?halo:run.ink.color;
+  g.globalAlpha=border ? .40 : run.ink.opacity*(1-.29*Math.min(1,Math.max(0,z-18)));g.stroke(run.path)
+ }
+ g.restore()
+}
+function drawRailMarker(g,s){
+ g.save();g.translate(s.x,s.y);g.scale(s.factor,s.factor);
+ if(s.dx||s.dy){
+  g.strokeStyle=s.leader;g.lineWidth=1.2;g.beginPath();
+  g.moveTo(-s.dx/s.factor,-s.dy/s.factor);g.lineTo(0,0);g.stroke()
+ }
+ if(s.small){
+  g.fillStyle=s.color;g.strokeStyle=s.halo;g.lineWidth=1.3;
+  g.beginPath();g.arc(0,0,s.tram?3.2:4.6,0,Math.PI*2);g.fill();g.stroke()
+ }else stationIcon(g,0,0,s.stop.mode,s.tram?20:23);
+ g.restore()
+}
+function drawRailName(g,s){
+ g.save();g.translate(s.x,s.y);g.scale(s.factor,s.factor);
+ g.font=s.font;g.strokeStyle=s.halo;g.lineWidth=3.5;g.fillStyle=s.color;
+ g.strokeText(s.name,0,0);g.fillText(s.name,0,0);
+ if(s.badge){
+  g.font='600 10px '+mapTypeface(false);
+  const bw=g.measureText(s.badge).width+10,bx=s.side*(bw/2-s.half+4);
+  g.fillStyle=s.ink.color;g.beginPath();g.roundRect(bx-bw/2,11,bw,15,3);g.fill();
+  g.fillStyle=s.ink.text;g.fillText(s.badge,bx,19)
+ }
+ g.restore()
+}
 function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
  const {routes,tracks,stops}=network;
  const halo=dark?'#142338':'#f9fcff',ink=dark?'#f5faff':'#162c43';
@@ -117,10 +149,7 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
   }
  }
  runs.sort((a,b)=>Number(a.tram)-Number(b.tram)||a.id-b.id);
- for(const border of [true,false])for(const run of runs){
-  g.lineWidth=run.width+(border?Math.min(1.1,run.width*.35):0);g.strokeStyle=border?halo:run.ink.color;
-  g.globalAlpha=border ? .40 : run.ink.opacity*(1-.29*Math.min(1,Math.max(0,z-18)));g.stroke(run.path)
- }
+ railFrame={runs,halo,z};
  g.globalAlpha=1;
  const factor=Math.max(.88,symbolScale(z)),startBox=boxes.length;
  g.scale(factor,factor);w/=factor;h/=factor;
@@ -144,17 +173,14 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
     const angle=k*Math.PI/4,radius=25*(1+(k>>3));
     x=clampX(px+Math.cos(angle)*radius);y=clampY(py+Math.sin(angle)*radius)
    }
-   if(x!==px||y!==py){g.strokeStyle=dark?'#abcbfa':'#456ba7';g.lineWidth=1.2;g.beginPath();g.moveTo(px,py);g.lineTo(x,y);g.stroke()}
   }
-  labels.push({x,y,stop,line,tram,small})
+  const key='rail/'+stop.id+(small?'/dot':'/icon');
+  const s=placeSymbol(key,drawRailMarker,stop.p[0]/1e6,stop.p[1]/1e6,px*factor,py*factor,x*factor,y*factor);
+  s.stop=stop;s.factor=factor;s.small=small;s.tram=tram;
+  s.halo=halo;s.color=routeInk(line.color,dark).color;s.leader=dark?'#abcbfa':'#456ba7';
+  labels.push({x,y,stop,line,tram,small,key,px,py})
  }
- for(const {x,y,stop,line,tram,small} of labels){
-  stationHit(stop,x*factor,y*factor);
-  if(small){
-   g.fillStyle=routeInk(line.color,dark).color;g.strokeStyle=halo;g.lineWidth=1.3;g.beginPath();g.arc(x,y,tram?3.2:4.6,0,Math.PI*2);g.fill();g.stroke()
-  }else stationIcon(g,x,y,stop.mode,tram?20:23)
- }
- for(const {x,y,stop,line,tram,small} of labels){
+ for(const {x,y,stop,line,tram,small,key,px,py} of labels){
   const name=stop.name,ref=tram?stop.ref:line.ref;
   if(!name||small&&seen.has(name))continue;
   g.font=(tram?'500 12':small?'600 14':'600 16')+'px '+mapTypeface(network.tokyo);
@@ -162,17 +188,16 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
   const badge=!small&&ref&&ref.length<=5,gap=small?7:14;
   const positions=[[x,y+17],[x,y-17],[x+gap+half,y-(badge?7:0)],[x-gap-half,y-(badge?7:0)]];
   for(const [u,v] of small?positions:[...positions.slice(2),[x,y+23],[x,y-(badge?39:23)]]){
-   const side=u>x?1:-1;
+   const side=u===x?0:u>x?1:-1;
    if(u-half<0||u+half>w||v<10||v>h-(badge?27:10)||boxes.some(([a,b,c])=>Math.abs(a-u)<c+half&&Math.abs(b-v)<21))continue;
    if(labels.some(o=>o.stop!==stop&&Math.abs(o.x-u)<half+(o.small?4:10)&&Math.abs(o.y-v)<(badge?24:13)))continue;
-   stationHit(stop,u*factor,v*factor,half*factor,11*factor);
    boxes.push([u,v,half]);if(badge)boxes.push([u,v+19,half]);
-   seen.add(name);g.strokeStyle=halo;g.lineWidth=3.5;g.fillStyle=dark?'#edf5ff':'#404a57';g.strokeText(name,u,v);g.fillText(name,u,v);
-   if(badge){
-    g.font='600 10px '+mapTypeface(network.tokyo);const bw=g.measureText(ref).width+10,bx=u===x?u:u+side*(bw/2-half+4);
-    g.fillStyle=routeInk(line.color,dark).color;g.beginPath();g.roundRect(bx-bw/2,v+11,bw,15,3);g.fill();
-    g.fillStyle=routeInk(line.color,dark).text;g.fillText(ref,bx,v+19)
-   }
+   seen.add(name);
+   const slot=side||(v>y?'b':'t');
+   const s=placeSymbol(key+'/'+slot,drawRailName,stop.p[0]/1e6,stop.p[1]/1e6,px*factor,py*factor,u*factor,v*factor);
+   s.stop=stop;s.hitWidth=half*factor;s.hitHeight=11*factor;
+   s.factor=factor;s.font=g.font;s.halo=halo;s.color=dark?'#edf5ff':'#404a57';
+   s.name=name;s.badge=badge?ref:'';s.half=half;s.side=side;s.ink=routeInk(line.color,dark);
    break
   }
  }

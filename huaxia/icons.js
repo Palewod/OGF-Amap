@@ -64,6 +64,10 @@ function poiIcon(g,x,y,size,style){
 function stationZoom(latE6){
  return Math.log2(40075016.686*Math.cos(latE6*Math.PI/180e6)*108/(512*150))
 }
+function drawPlaceIcon(g,s){
+ if(s.mode)stationIcon(g,s.x,s.y,s.mode,s.size,true);
+ else poiIcon(g,s.x,s.y,s.size,s.style)
+}
 function poiRenderer(network){
  const rows=(network.pois||[]).map(([kind,a,b,name])=>{
   const style=poiStyles[kind],min=style[0]+(!name&&kind!=='bus'?1:0);
@@ -102,11 +106,11 @@ function poiRenderer(network){
    const pin={x,y,p};
    cells.set(Math.floor(x/spacing)*10000+Math.floor(y/spacing),pin);
    pins.push(pin);boxes.push([x,y,half+2]);
-   if(p.stop||p.kind==='bus'||p.kind==='ferry'){
-    p.stop??={p:[p.a,p.b],mode:p.kind,name:p.name};
-    stationHit(p.stop,x,y,Math.max(16,half),Math.max(16,half))
-   }
-   if(p.mode)stationIcon(g,x,y,p.mode,size,true);else poiIcon(g,x,y,size,p.style)
+   if(p.kind==='bus'||p.kind==='ferry')p.stop??={p:[p.a,p.b],mode:p.kind,name:p.name};
+   p.key??='poi/'+(p.stop?.id||p.kind+'/'+Math.round(p.a)+'/'+Math.round(p.b));
+   const s=placeSymbol(p.key,drawPlaceIcon,p.a/1e6,p.b/1e6,x,y);
+   s.mode=p.mode;s.style=p.style;s.size=size;
+   s.stop=p.stop;s.hitWidth=s.hitHeight=Math.max(16,half)
   }
   for(const {x,y,p} of pins){
    if(!p.name||seen.has(p.name))continue;
@@ -116,8 +120,10 @@ function poiRenderer(network){
    for(const [u,v] of [[x+off,y],[x-off,y],[x,y+half+12],[x,y-half-12]]){
     if(u<k||u>w-k||v<10||v>h-10)continue;
     if(boxes.some(([a,b,c])=>Math.abs(a-u)<k+c&&Math.abs(b-v)<19))continue;
-    if(p.stop)stationHit(p.stop,u,v,k,10);
-    g.fillStyle=p.style[dark?2:3];g.strokeText(p.name,u,v);g.fillText(p.name,u,v);
+    const slot=u>x?'r':u<x?'l':v>y?'b':'t';
+    const s=placeSymbol(p.key+'/'+slot,drawName,p.a/1e6,p.b/1e6,x,y,u,v);
+    s.stop=p.stop;s.hitWidth=k;s.hitHeight=10;
+    s.font=g.font;s.name=p.name;s.outline=3;s.halo=g.strokeStyle;s.color=p.style[dark?2:3];
     boxes.push([u,v,k]);seen.add(p.name);break
    }
   }

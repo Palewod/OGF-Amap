@@ -8,16 +8,94 @@ function notify(text,ms=2200){
 function rebuild(){
  paintPois=poiRenderer({pois:poiRows,stops:network.stops})
 }
-let paintFrame=0;
+// Layout and animation share the label canvas. Only accepted symbols and
+// the short-lived exits are retained. No per-feature timers or bitmaps.
+const labelFades=new Map(),placedLabels=[],motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+const fadeMs=170;
+let layoutId=0,paintFrame=0,layoutDirty=false,railFrame=null;
+
 function labels(){
- if(!paintFrame)paintFrame=requestAnimationFrame(()=>{paintFrame=0;paintLabels()})
+ layoutDirty=true;
+ scheduleLabelFrame()
+}
+function scheduleLabelFrame(){
+ if(paintFrame||document.hidden)return;
+ paintFrame=requestAnimationFrame(()=>{
+  paintFrame=0;
+  if(layoutDirty)paintLabels();
+  else renderSymbols(false)
+ })
+}
+function resetLabels(){
+ if(paintFrame)cancelAnimationFrame(paintFrame);
+ paintFrame=0;railFrame=null;
+ labelFades.clear();placedLabels.length=0;stationHits.length=0
+}
+function beginLabels(){
+ layoutDirty=false;layoutId++;railFrame=null;placedLabels.length=0
+}
+// The anchor is geographic. Keep only the placement offset in CSS pixels
+// so a retiring name follows its station during pan, pitch and zoom.
+function placeSymbol(key,draw,lng,lat,ax,ay,x=ax,y=ay){
+ let s=labelFades.get(key);
+ if(!s){
+  s={draw,progress:0,visible:false};
+  labelFades.set(key,s)
+ }
+ if(s.layout!==layoutId)placedLabels.push(s);
+ s.layout=layoutId;s.lng=lng;s.lat=lat;s.dx=x-ax;s.dy=y-ay;s.x=x;s.y=y;
+ return s
+}
+function drawName(g,s){
+ g.font=s.font;g.lineWidth=s.outline;g.strokeStyle=s.halo;g.fillStyle=s.color;
+ g.strokeText(s.name,s.x,s.y);g.fillText(s.name,s.x,s.y)
+}
+function renderSymbols(layout){
+ const g=$('labels').getContext('2d'),now=performance.now(),reduced=motionPreference.matches;
+ const width=innerWidth,height=innerHeight;
+ g.clearRect(0,0,width,height);
+ stationHits.length=0;
+ if(railFrame)strokeTracks(g,railFrame);
+ let animating=false;
+ for(const [key,s] of labelFades){
+  const show=s.layout===layoutId;
+  if(!show&&layout){
+   const p=map.project([s.lng,s.lat]);
+   s.x=p.x+s.dx;s.y=p.y+s.dy;
+   if(s.x < -128||s.y < -40||s.x>width+128||s.y>height+40){
+    labelFades.delete(key);continue
+   }
+  }
+  // Advance in the old direction before reversing at the current opacity.
+  if(reduced)s.progress=show?1:0;
+  else if(s.time!==undefined){
+   const step=(now-s.time)/fadeMs;
+   s.progress=s.visible?Math.min(1,s.progress+step):Math.max(0,s.progress-step)
+  }
+  s.time=now;s.visible=show;
+  const p=s.progress;
+  s.alpha=p*p*(3-2*p);
+  if(!show&&!p){labelFades.delete(key);continue}
+  if(!show||p<1)animating=true;
+  if(!show){g.globalAlpha=s.alpha;s.draw(g,s)}
+ }
+ // Exits never reserve collision space or receive taps.
+ for(const s of placedLabels){
+  if(!s.alpha)continue;
+  g.globalAlpha=s.alpha;
+  s.draw(g,s);
+  if(s.stop&&s.alpha>=.25)stationHit(s.stop,s.x,s.y,s.hitWidth,s.hitHeight)
+ }
+ g.globalAlpha=1;
+ if(animating)scheduleLabelFrame();
+ else railFrame=null
 }
 let cityLayout=null;
 function paintLabels(){
- stationHits.length=0;
+ beginLabels();
  const canvas=$('labels'),d=map.getPixelRatio(),w=innerWidth,h=innerHeight,z=map.getZoom(),dark=theme==='dark';
  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
- const c=canvas.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
+ const c=canvas.getContext('2d');c.setTransform(d,0,0,d,0,0);
  c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3;c.strokeStyle=dark?'#1d2a40':'#fff';
  const boxes=[],seen=new Set(),used=new Map();
  // Reserve the fixed navigation controls in the label collision grid.
@@ -50,9 +128,12 @@ function paintLabels(){
   if((used.get(name)||[]).some(([a,b])=>Math.hypot(a-x,b-y)<120))continue;
   if(!used.has(name))used.set(name,[]);used.get(name).push([x,y]);boxes.push([x,y,size]);
   if(visible)visible.push(row);
-  c.fillStyle=dark?(rank<2?'#ebf3ff':'#becfe4'):(rank<2?'#233d56':'#43596b');c.strokeText(name,x,y);c.fillText(name,x,y)
+  const s=placeSymbol(row[5],drawName,pos[0],pos[1],x,y);
+  s.name=name;s.font=c.font;s.halo=dark?'#1d2a40':'#fff';s.outline=3;
+  s.color=dark?(rank<2?'#ebf3ff':'#becfe4'):(rank<2?'#233d56':'#43596b')
  }
- if(visible&&!map.isMoving()&&items.length)cityLayout=visible
+ if(visible&&!map.isMoving()&&items.length)cityLayout=visible;
+ renderSymbols(true)
 }
 // Coalesce tile bursts without postponing the first available road frame.
 let roadFrame=0, roadTimer=0, nextRoadDraw=0;
@@ -103,7 +184,8 @@ function refresh(cameraOrStyle=true){
   const g=f.geometry;
   if(g.type!=='Point'||!bounds.contains(g.coordinates))return;
   const priority=p.rank??(city?3:4);
-  next.push([p.name,g.coordinates,priority,p.population||0,p.level||99])
+  const id=f.id??g.coordinates.map(v=>Math.round(v*1e5)).join(',');
+  next.push([p.name,g.coordinates,priority,p.population||0,p.level||99,'place/'+f.source+'/'+id+'/'+p.name])
  }
  if(z<13)for(const f of query('cities','country'))add(f,true);
  else for(const f of query('labels'))add(f);
@@ -215,8 +297,8 @@ map.on('error',tileError);
 map.on('webglcontextrestored',()=>{releaseRoads();recoverTiles();refresh()});
 window.addEventListener('online',()=>{recoverTiles();requestPackets(true);refresh()});
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){blocks.clear();releaseRoads()}
- else{map.resize();recoverTiles();refresh();requestPackets()}
+ if(document.hidden){resetLabels();blocks.clear();releaseRoads()}
+ else{map.resize();recoverTiles();refresh();requestPackets();labels()}
 });
 document.addEventListener('dblclick',e=>{
  if(e.target.closest('button,header,aside,footer,nav,dialog,#stationCard,.maplibregl-ctrl'))e.preventDefault()
