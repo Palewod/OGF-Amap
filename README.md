@@ -1,4 +1,4 @@
-# OGF-Amap 华夏共和国
+# OGAP 地图 · 华夏共和国
 
 [地图](https://palewod.github.io/OGF-Amap/) · [每日同步及手动运行](https://github.com/Palewod/OGF-Amap/actions/workflows/daily.yml)
 
