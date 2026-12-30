@@ -26,7 +26,7 @@ async function run(fn){
 function reset(){
  draft=null;el('matches').replaceChildren();
  el('preview').className=target()==='stop'?'rail':'';
- el('hint').textContent=target()==='stop'?'匹配具名站点及线路关系中的成员站，例如 network=新沪捷运。':'匹配商店、餐饮、银行、办公机构等普通地点。';
+ el('hint').textContent=target()==='stop'?'匹配具名站点及线路关系中的成员站。':'匹配商店、餐饮、银行、办公机构等普通地点。';
  controls()
 }
 function clearFile(){
@@ -37,7 +37,6 @@ function switchMode(on){
  shared=on;token=head='';el('token').value='';
  el('mine').setAttribute('aria-pressed',!on);el('shared').setAttribute('aria-pressed',on);
  el('auth').hidden=!on;
- el('scope').textContent=on?'发布后所有访客可见，匹配结果随地图每日更新。':'保存在当前浏览器，清除网站数据后会丢失。个人设置优先于全站规则。';
  records=on?[]:R.local();reset();historyList()
 }
 async function api(path,method='GET',body){

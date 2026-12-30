@@ -5,18 +5,15 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://overpass.opengeofiction.net https://api.github.com; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>自定义 Logo · OGAP 地图</title>
-<link rel="stylesheet" href="admin.css?v=15">
+<link rel="stylesheet" href="admin.css?v=17">
 </head>
 <body>
-<header><div><a href="./">← 返回地图</a><b>OGAP 地图</b></div></header>
+<header><div><a href="./" aria-label="返回地图">←</a><b>OGAP 地图</b></div></header>
 <main>
 <h1>自定义 Logo</h1>
-<p>用 OGF 标签匹配地点，为它们设置地图图标。</p>
 <nav><button id="mine" aria-pressed="true">仅此设备</button><button id="shared" aria-pressed="false">全站管理</button></nav>
-<p id="scope">保存在当前浏览器，清除网站数据后会丢失。个人设置优先于全站规则。</p>
 <section id="auth" hidden>
 <label for="token">GitHub 访问令牌</label>
-<p>需要 Palewod/OGF-Amap 的 Contents 读写权限。令牌只在当前页面内使用，仅发送给 GitHub。发布的规则和图片公开可见，撤销后仍保留 Git 历史。</p>
 <div class="row"><input type="password" autocomplete="off" id="token" placeholder="仅限仓库维护者"><button id="connect">连接</button></div>
 </section>
 <div class="grid">
@@ -24,8 +21,7 @@
 <h2>添加规则</h2>
 <fieldset id="editor">
 <label for="tag">匹配标签</label>
-<input id="tag" placeholder="例如 name=ToDays" maxlength="165" autocapitalize="none" spellcheck="false">
-<small>输入一个 key=value，大小写须与数据一致。</small>
+<input id="tag" placeholder="name=x" maxlength="165" autocapitalize="none" spellcheck="false">
 <fieldset><legend>显示位置</legend>
 <div class="row targets"><label><input type="radio" name="target" value="poi" checked>普通 POI</label><label><input type="radio" name="target" value="stop">公共交通站点</label></div>
 </fieldset>
@@ -44,4 +40,4 @@
 </div>
 <p role="status" id="status" aria-live="polite"></p>
 </main>
-<script src="logo-rules.js?v=m15"></script><script src="admin.js?v=15"></script></body></html>
+<script src="logo-rules.js?v=m15"></script><script src="admin.js?v=17"></script></body></html>
