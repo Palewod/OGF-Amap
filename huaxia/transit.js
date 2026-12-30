@@ -14,35 +14,22 @@ function stopTier(stop,z){
  if(z>=(tram?13:11.5)&&stop.terminals.length)return 1;
  return 0
 }
-// Derive display colours once per source colour and theme. Keep source
-// values intact for identifying services that share the same line colour.
-const routeInks=[new Map(),new Map()];
+// The line and badge share the source colour in both themes.
+const routeInks=new Map();
 let colourParser;
-function routeInk(source,dark){
- const cache=routeInks[Number(dark)];
- if(cache.has(source))return cache.get(source);
- // Canvas resolves CSS names and short hex as well as six-digit hex.
+function routeInk(source){
+ if(routeInks.has(source))return routeInks.get(source);
+ // The feed supplies CSS names or 3/6-digit hex. Normalize only for comparison.
  colourParser??=document.createElement('canvas').getContext('2d');
  colourParser.fillStyle='#718096';
  colourParser.fillStyle=source;
- const hex=colourParser.fillStyle;
- const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
- const hi=Math.max(...rgb),lo=Math.min(...rgb),mid=(hi+lo)/2;
- const saturation=hi===lo?0:(hi-lo)/(1-Math.abs(2*mid-1));
- // Smoothly compress saturation above 45%, preserving hue and muted colours.
- const excess=Math.max(0,saturation-.45);
- const scale=1-.32*excess/.55;
- const channels=rgb.map(v=>mid+(v-mid)*scale);
- const luma=channels[0]*.2126+channels[1]*.7152+channels[2]*.0722;
- // Lift dark strokes on night maps and shade pale strokes on light maps.
- const mix=dark&&luma<.58 ? .78*(.58-luma)/(1-luma):
-           !dark&&luma>.55 ? .82*(luma-.55)/luma:0;
- const values=channels.map(v=>Math.round(255*(v*(1-mix)+(dark?mix:0))));
- const linear=values.map(v=>(v/255<=.04045?v/3294.6:((v/255+.055)/1.055)**2.4));
- const light=linear[0]*.2126+linear[1]*.7152+linear[2]*.0722;
- const ink={color:'rgb('+values.join(',')+')',text:light>.179?'#101622':'#fff',
-  opacity:.95-.10*excess/.55};
- cache.set(source,ink);
+ const color=colourParser.fillStyle;
+ const rgb=parseInt(color.slice(1),16),r=rgb>>16,g=rgb>>8&255,b=rgb&255;
+ // Prefer white except on yellow/gold or very bright backgrounds.
+ const yellow=r>=185&&g>=160&&g>=r*.72&&b<Math.min(r,g)*.8;
+ const bright=.2126*r+.7152*g+.0722*b>=205;
+ const ink={color,text:yellow||bright?'#000':'#fff'};
+ routeInks.set(source,ink);
  return ink
 }
 
@@ -84,11 +71,11 @@ function transitClipper(w,h){
   return parts
  }
 }
-function strokeTracks(g,{runs,halo,z}){
+function strokeTracks(g,{runs,halo}){
  g.save();g.lineCap=g.lineJoin='round';
  for(const border of [true,false])for(const run of runs){
   g.lineWidth=run.width+(border?Math.min(1.1,run.width*.35):0);g.strokeStyle=border?halo:run.ink.color;
-  g.globalAlpha=border ? .40 : run.ink.opacity*(1-.29*Math.min(1,Math.max(0,z-18)));g.stroke(run.path)
+  g.globalAlpha=border ? .40 : 1;g.stroke(run.path)
  }
  g.restore()
 }
@@ -161,7 +148,7 @@ function placeRouteBadges(g,candidates,boxes){
   if(x-half<4||x+half>innerWidth-4||boxes.some(([u,v,r])=>Math.abs(x-u)<r+half+5&&Math.abs(y-v)<23))continue;
   const pos=map.unproject([x,y]);
   const s=placeSymbol(p.key,drawRouteBadge,pos.lng,pos.lat,x,y);
-  s.half=half;s.metrics=metrics;s.ref=ref;s.ink=routeInk(color,p.dark);s.font=g.font;s.dark=p.dark;
+  s.half=half;s.metrics=metrics;s.ref=ref;s.ink=routeInk(color);s.font=g.font;s.dark=p.dark;
   boxes.push([x,y,half+3]);used.push(p)
  }
 }
@@ -231,7 +218,7 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
      const u=x-dy/len*shift,v=y+dx/len*shift;
      if(j)path.lineTo(u,v);else path.moveTo(u,v)
     });
-    runs.push({path,width,ink:routeInk(line.color,dark),tram,id})
+    runs.push({path,width,ink:routeInk(line.color),tram,id})
    })
   }
  }

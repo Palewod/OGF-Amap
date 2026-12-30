@@ -154,7 +154,7 @@ function finishStartup(){
 <div id="stationServices" aria-live="polite"></div></section>
 <dialog id="panel"><form><h3></h3><label><span></span><input type="search" autocomplete="off"></label><button class="primary">前往</button> <button type="button" id="share">分享位置</button><button type="button" id="api">返回全境</button><button type="button" id="closeBtn" aria-label="关闭">×</button><div id="results"></div></form></dialog>
 <script src="packets.js?v=m6"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m4"></script>
-<script src="national.js?v=m8"></script><script src="icons.js?v=m7"></script><script src="transit.js?v=m9"></script><script>
+<script src="national.js?v=m8"></script><script src="icons.js?v=m7"></script><script src="transit.js?v=m10"></script><script>
 const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
 
 const blocks=new Map(),blockSize=131072;
@@ -246,6 +246,6 @@ map.on('style.load',()=>{
 map.on('zoomend',addDetails);
 preferDetailedBuildings(map);map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
-<script src="fflate.js?v=082"></script><script src="station.js?v=m4"></script><script src="app.js?v=48557382445ee99d&ui=m9"></script></html>
+<script src="fflate.js?v=082"></script><script src="station.js?v=m10"></script><script src="app.js?v=48557382445ee99d&ui=m9"></script></html>
 
 

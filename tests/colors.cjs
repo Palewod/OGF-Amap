@@ -13,11 +13,23 @@ const {chromium}=require('playwright'),assert=require('node:assert'),path=requir
  const report=await p.evaluate(dark=>{
   if((theme==='dark')!==dark)document.querySelector('#themes').click();
   const before=JSON.stringify(network.routes);
-  const inks=Object.values(network.routes).map(r=>routeInk(r.color,dark));
+  const routes=Object.values(network.routes),inks=routes.map(r=>routeInk(r.color));
+  const ctx=document.createElement('canvas').getContext('2d');
+  const faithful=inks.every((ink,i)=>{
+   ctx.fillStyle=routes[i].color;
+   return ink.color===ctx.fillStyle
+  });
+  const readable=['red','blue','green','orange','#d23a60','#218abb','#000'].every(c=>routeInk(c).text==='#fff')
+   &&['yellow','#fc0','#ffd700','#fff'].every(c=>routeInk(c).text==='#000');
+  const path=new Path2D();path.moveTo(0,5);path.lineTo(20,5);
+  for(const z of [12,19]){
+   ctx.clearRect(0,0,20,10);
+   strokeTracks(ctx,{runs:[{path,width:3,ink:routeInk('red')}],halo:'#000',z});
+   if(ctx.getImageData(10,5,1,1).data.join(',')!=='255,0,0,255')throw Error('route tinted');
+  }
   labels();
-  return {valid:inks.every(i=>CSS.supports('color',i.color)&&i.opacity>=.84&&i.opacity<=.95)
-    &&before===JSON.stringify(network.routes)&&routeInk('#abc',dark).color===routeInk('#aabbcc',dark).color
-    &&routeInk('red',dark).opacity<routeInk('#888',dark).opacity,
+  return {valid:faithful&&readable&&before===JSON.stringify(network.routes),
+    white:inks.filter(i=>i.text==='#fff').length,black:inks.filter(i=>i.text==='#000').length,
     count:inks.length,unique:new Set(inks.map(i=>i.color)).size}
  },dark);
  console.log(mobile,dark,report);assert(report.valid);

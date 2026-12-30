@@ -30,7 +30,7 @@ function showStation(stop){
   out.replaceChildren();
   for(const [id,refs] of Object.entries(membership)){
    const line=routes[id],row=document.createElement('div'),badge=document.createElement('b');
-   const ink=routeInk(line.color,theme==='dark');
+   const ink=routeInk(line.color);
    badge.style.backgroundColor=ink.color;badge.style.color=ink.text;
    badge.textContent=line.ref||stopMode[line.mode]||'线路';
    const content=document.createElement('div'),title=document.createElement('strong');
