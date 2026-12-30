@@ -39,9 +39,9 @@ function nationalLayers(){
    {'line-width':width(a,b+1.5,c+2),'line-opacity':fade});
  for(const [id,types,min,a,b,c,color] of roads)
   add(id,'transportation','line',color,'#fff',min,cls(...types),{'line-width':width(a,b,c)});
- add('rail','transportation','line','#67768c','#999696',8,cls('rail','transit'),
+ add('rail','transportation','line','#67768c','#918d88',8,cls('rail','transit'),
   {'line-width':width(.35,.85,3),'line-opacity':['interpolate',['linear'],['zoom'],16,.94,17,.26]});
- add('ties','transportation','line','#67768c','#999696',14,cls('rail'),{
+ add('ties','transportation','line','#67768c','#918d88',14,cls('rail'),{
   'line-width':width(1,3.4,8),'line-dasharray':[.22,1.9],
   'line-opacity':['interpolate',['linear'],['zoom'],14,0,15,.94,16,.95,17,0]});
  for(const layer of ['poi','place','transportation_name'])add(layer,layer,layer==='transportation_name'?'line':'circle','#ffffff','#ffffff',layer==='place'?7:13,null,{[layer==='transportation_name'?'line-opacity':'circle-opacity']:0});
@@ -114,11 +114,14 @@ function nationalBuildings(){
 
 // Match footprints, not camera position, so one view can span both sources.
 // The two tile sets use different IDs and slightly different quantization.
+// OGF Vector encodes way IDs as 10 * OGF ID. Keep the tagged station
+// extrusion instead of rendering a second, often taller, default roof.
+let stationBuildingIds=[],scheduleBuildingFilter=()=>{};
 function preferDetailedBuildings(map){
  let pending,last='';
  function update(){
   if(!map.getLayer('hx-buildings')||map.isMoving()||map.getZoom()<14)return;
-  const bins=new Map(),hidden=new Set();
+  const bins=new Map(),hidden=new Set(stationBuildingIds);
   function center(f){
    const g=f.geometry,ring=g.type==='Polygon'?g.coordinates[0]:g.coordinates[0][0];
    let l=Infinity,b=Infinity,r=-Infinity,t=-Infinity;
@@ -149,6 +152,8 @@ function preferDetailedBuildings(map){
   if(map.getZoom()<14||map.isMoving())return;
   clearTimeout(pending);pending=setTimeout(update,100)
  }
+ scheduleBuildingFilter=schedule;
+ map.on('moveend',schedule);
  map.on('moveend',()=>{if(map.getZoom()<14&&last){map.setFilter('hx-buildings',null);last=''}});
  map.on('sourcedata',e=>{if(e.sourceId===nation||e.sourceId==='openmaptiles')schedule()})
 }

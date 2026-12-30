@@ -41,6 +41,7 @@ function packetWindow(){
  for(let y=Math.floor(2*b.getSouth());y<=Math.floor(2*b.getNorth());y++){
   const k=x+'_'+y,groups=cellIndex?.[k];
   if(z>=14&&logoCells.has(k))logos.push('l-'+k);
+  if(z>=14&&facilityCells.has(k))logos.push('f-'+k);
   if(!groups)continue;
   if(need&&groups.includes('r'))files.push('r-'+k);
   if(z>=(need?11.5:14)&&groups.includes('s'))files.push('s-'+k);
@@ -86,15 +87,19 @@ function materialize(){
    }
    continue
   }
+  if(file.startsWith('f-')){areas.push(file);continue}
   if(file.startsWith('l-'))continue;
   const [rows,styles]=obj;
   for(const i in styles){
    const [mode,color,ref]=styles[i];routes[i]={mode,color,ref}
   }
   if(file.startsWith('s-')){
-   for(const [id,x,y,name,mode,ref,ids,terminals] of rows)
+   const marks=packets.get('l-'+file.slice(2))?.[0];
+   for(const [id,x,y,name,mode,ref,ids,terminals] of rows){
+    const icons=marks?.[id];
     if(name?.trim())stops.push({id,p:[x,y],name:name.trim(),mode,ref,routes:ids,terminals,cell:file.slice(2),
-     logo:packets.get('l-'+file.slice(2))?.[0][id]});
+     logo:Array.isArray(icons)?icons[0]:icons,icons:Array.isArray(icons)?icons:null});
+   }
   }else for(const [id,p,ids] of rows){
    if(seen.has(id))continue;
    seen.add(id);
@@ -117,13 +122,42 @@ function materialize(){
  const key=areas.join('/');
  if(key!==shapesKey){
   shapesKey=key;
+  stationBuildingIds=[];
+  for(const file of areas){
+   if(!file.startsWith('f-'))continue;
+   for(const [id,kind,height,base,rings] of packets.get(file)){
+    if(areaIds.has(id))continue;
+    areaIds.add(id);
+    if(kind==='hall'&&id[0]==='w')stationBuildingIds.push(10*parseInt(id.slice(1),10));
+    const parts=rings.map(r=>{
+     const points=[];
+     for(let i=0;i<r.length;i+=2)points.push([r[i]/1e6,r[i+1]/1e6]);
+     return points
+    });
+    const geometry=kind==='line'?{type:'LineString',coordinates:parts[0]}:{type:'Polygon',coordinates:parts};
+    shapes.push({type:'Feature',properties:{kind,height,base},geometry})
+   }
+  }
+  scheduleBuildingFilter();
   const geo={type:'FeatureCollection',features:shapes};
   const src=map.getSource('station-shapes');
   if(src)src.setData(geo);
   else if(shapes.length){
    map.addSource('station-shapes',{type:'geojson',data:geo,maxzoom:16});
-   map.addLayer({id:'hx-stations',type:'fill',source:'station-shapes',minzoom:14,paint:{'fill-color':theme==='dark'?'#547fc3':palette['hx-stations'],'fill-opacity':['interpolate',['linear'],['zoom'],14,0,16,.48]}},'stationArea');
-   paints.push(['hx-stations','fill-color','#547fc3'])
+   map.addLayer({id:'hx-stations',type:'fill',filter:['!', ['has','kind']],source:'station-shapes',minzoom:14,paint:{'fill-color':theme==='dark'?'#77779d':palette['hx-stations'],'fill-opacity':['interpolate',['linear'],['zoom'],14,0,16,.48]}},'stationArea');
+   paints.push(['hx-stations','fill-color','#77779d']);
+   function facility(kind,type,night,day,paint){
+    const id='hx-station-'+kind,prop=type+'-color';
+    palette[id]=day;
+    map.addLayer({id,type,source:'station-shapes',minzoom:14,filter:['==',['get','kind'],kind],
+     paint:{...paint,[prop]:theme==='dark'?night:day}});
+    paints.push([id,prop,night])
+   }
+   facility('platform','fill','#8483aa','#c7c3dc',{'fill-opacity':.93});
+   facility('line','line','#8483aa','#c7c3dc',{'line-width':['interpolate',['exponential',2],['zoom'],14,1,17,6,20,48]});
+   facility('hall','fill-extrusion','#77799f','#c5c2da',{
+    'fill-extrusion-height':['+',['get','height'],.25],'fill-extrusion-base':['get','base'],
+    'fill-extrusion-vertical-gradient':false})
   }
  }
  rebuild();labels()
@@ -161,8 +195,8 @@ async function loadWindow(force){
    let ctrl=dataRequests.get(file);
    if(!ctrl){
     ctrl=new AbortController();
-    ctrl.job=file.startsWith('l-')?
-      readBytes('logos/'+file.slice(2)+'.json?v='+dataVersion,ctrl.signal,b=>JSON.parse(new TextDecoder().decode(b))):
+    ctrl.job=file.startsWith('l-')||file.startsWith('f-')?
+      readBytes((file.startsWith('l-')?'logos/':'facilities/')+file.slice(2)+'.json?v='+dataVersion+'-12',ctrl.signal,b=>JSON.parse(new TextDecoder().decode(b))):
       data('transit/'+file,ctrl.signal);
     dataRequests.set(file,ctrl)
    }

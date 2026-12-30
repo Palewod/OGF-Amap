@@ -153,14 +153,14 @@ function finishStartup(){
 <div id="stationKind"></div><h3 id="stationName"></h3>
 <div id="stationServices" aria-live="polite"></div></section>
 <dialog id="panel"><form><h3></h3><label><span></span><input type="search" autocomplete="off"></label><button class="primary">前往</button> <button type="button" id="share">分享位置</button><button type="button" id="api">返回全境</button><button type="button" id="closeBtn" aria-label="关闭">×</button><div id="results"></div></form></dialog>
-<script src="packets.js?v=m11"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m4"></script>
-<script src="national.js?v=m8"></script><script src="icons.js?v=m11"></script><script src="transit.js?v=m11"></script><script>
+<script src="packets.js?v=m12"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m12"></script>
+<script src="national.js?v=m12"></script><script src="icons.js?v=m12"></script><script src="transit.js?v=m12"></script><script>
 const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
 
 const blocks=new Map(),blockSize=131072;
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<=640;
 const pixelScale=Math.min(devicePixelRatio,2,Math.sqrt(3500000/(innerWidth*innerHeight)));
-const logoCells=new Set(["284_48","305_29","306_18","307_18","307_29","308_18","309_18","309_19","310_18","311_18","311_19","312_19","313_20"]);const dataVersion='48557382445ee99d-s6e49a8f6be4b';
+const logoCells=new Set(["284_48","305_29","306_18","307_18","307_29","308_18","309_18","309_19","310_17","310_18","311_18","311_19","312_19","313_20"]);const facilityCells=new Set(["279_46","280_46","281_35","281_46","282_35","282_48","283_46","283_47","283_48","284_36","284_47","284_48","285_29","285_30","285_50","286_25","286_43","287_24","287_28","288_45","289_25","289_35","289_36","289_45","290_20","290_27","290_35","290_36","290_43","291_30","292_25","292_34","292_35","293_23","293_25","293_28","293_33","294_26","294_33","295_23","295_24","295_27","295_29","295_30","295_32","295_33","296_24","296_25","296_27","296_28","296_29","296_30","296_32","296_33","297_18","297_24","297_25","297_26","297_29","297_30","297_34","297_35","297_38","297_40","298_13","298_23","298_24","298_26","298_27","298_29","298_32","298_40","298_9","299_13","299_17","299_19","299_24","299_25","299_29","299_31","299_32","299_34","300_16","300_26","301_18","301_25","301_28","301_29","301_30","302_24","302_29","303_14","303_20","303_24","303_28","304_14","304_19","304_21","304_27","304_29","305_15","305_24","305_25","305_27","305_28","305_29","305_30","306_18","306_19","306_24","306_26","306_28","306_29","306_30","306_31","306_6","306_7","307_17","307_18","307_19","307_22","307_26","307_27","307_29","307_30","307_31","307_32","307_7","308_13","308_15","308_16","308_17","308_18","308_20","308_23","308_25","308_27","308_29","308_32","308_8","309_14","309_15","309_18","309_20","309_27","309_28","309_29","309_30","309_32","309_33","310_11","310_12","310_15","310_17","310_18","310_23","310_24","310_25","310_26","310_27","310_8","311_12","311_13","311_14","311_15","311_16","311_17","311_18","311_19","311_21","311_24","311_8","312_11","312_12","312_16","312_17","312_18","312_19","312_22","312_23","312_24","312_8","312_9","313_10","313_11","313_16","313_17","313_18","313_20","313_22","313_23","313_24","313_9","314_10","314_11","314_13","314_14","314_15","314_16","314_17","314_18","314_21","314_22","314_23","315_13","315_15","315_16","315_17","315_18","315_22","315_23","316_12","316_15","316_16","316_17","317_13","317_14","318_13"]);const dataVersion='48557382445ee99d-s6e49a8f6be4b';
 function block(url,size){
  if(blocks.has(url)){
   const p=blocks.get(url);blocks.delete(url);blocks.set(url,p);return p
@@ -211,7 +211,7 @@ const style={version:8,light:{anchor:'viewport',position:[1.15,220,38],intensity
  {id:'border',type:'line',source:'country','source-layer':'territory',paint:{'line-color':'#7391ad','line-width':1.1}},
  {id:'main',type:'line',source:'country','source-layer':'highways',paint:{'line-color':'#8daac4','line-width':1.1}},
  ...nationalLayers(),
- fill('block','#253349'),fill('park','#115454'),fill('water','#143361'),fill('underground','#746897',.42),fill('stationArea','#547fc3',.52),
+ fill('block','#253349'),fill('park','#115454'),fill('water','#143361'),fill('underground','#746897',.42),fill('stationArea','#77779d',.50),
  ...(hasSurfaces?surfaceLayers():[]),
  road('stream',['stream'],'#194477',2),road('path',['path','pier'],'#4e6378',.75),road('street',['street','service'],'#43536b',2.7),
  road('avenue',['avenue'],'#4b5c73',4.2),road('major',['major'],'#566981',4.4),road('rail',['rail','metro'],'#68758a',1),
@@ -246,6 +246,6 @@ map.on('style.load',()=>{
 map.on('zoomend',addDetails);
 preferDetailedBuildings(map);map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
-<script src="fflate.js?v=082"></script><script src="station.js?v=m11"></script><script src="app.js?v=48557382445ee99d&ui=m11"></script></html>
+<script src="fflate.js?v=082"></script><script src="station.js?v=m12"></script><script src="app.js?v=48557382445ee99d&ui=m12"></script></html>
 
 

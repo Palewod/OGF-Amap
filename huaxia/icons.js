@@ -97,6 +97,21 @@ function drawLogo(g,key,x,y,size,rail){
  g.clip();g.drawImage(image,-r,-r,size,size);
  g.restore();return true
 }
+function iconSpan(stop,size){
+ return (stop.icons?stop.icons.length-1:0)*(size+4)
+}
+function drawStopIcons(g,stop,x,y,size,road){
+ const marks=stop.icons,rail=stop.mode!=='bus'&&stop.mode!=='ferry';
+ x-=iconSpan(stop,size)/2;
+ for(let j=0;j<(marks?.length||1);j++,x+=size+4){
+  const mark=marks?marks[j]:stop.logo;
+  const generic=mark?.startsWith('@');
+  if(generic||!drawLogo(g,mark,x,y,size,rail)){
+   const mode=generic?mark.slice(1):stop.mode;
+   stationIcon(g,x,y,mode,mode==='tram'?size*.9:size,road)
+  }
+ }
+}
 function groupDot(g,x,y){
  g.save();g.fillStyle='#fff';g.strokeStyle='#152439';g.lineWidth=1.8;
  g.beginPath();g.arc(x,y,3.6,0,2*Math.PI);g.fill();g.stroke();g.restore()
@@ -105,9 +120,8 @@ function groupDot(g,x,y){
 
 function drawPlaceIcon(g,s){
  if(s.stop?.members)return groupDot(g,s.x,s.y);
- if(drawLogo(g,s.logo,s.x,s.y,s.size,!!s.mode&&s.mode!=='bus'&&s.mode!=='ferry'))return;
- if(s.mode)stationIcon(g,s.x,s.y,s.mode,s.size,true);
- else poiIcon(g,s.x,s.y,s.size,s.style)
+ if(s.mode)return drawStopIcons(g,s.stop,s.x,s.y,s.size,true);
+ if(!drawLogo(g,s.logo,s.x,s.y,s.size,false))poiIcon(g,s.x,s.y,s.size,s.style)
 }
 function poiRenderer(network){
  const brands=(network.branded||[]).map(([id,a,b,name,logo])=>({key:'brand/'+id,a,b,name,logo,style:poiStyles.office,min:15.5}));
@@ -164,22 +178,23 @@ function poiRenderer(network){
    if(z<splitZoom?merged.has(p.stop):p.stop?.members)continue;
    if(p.a<l||p.a>r||p.b<b||p.b>t)continue;
    const x=X(p.a,p.b),y=Y(p.a,p.b);
-   if(x<half||x>w-half||y<half||y>h-half||(!p.mode&&!p.logo&&nearby(x,y)))continue;
-   if(boxes.some(([u,v,k])=>Math.abs(v-y)<half+13&&Math.abs(u-x)<half+k+3))continue;
-   const pin={x,y,p};
+   const extent=half+(p.mode?iconSpan(p.stop,Math.min(18,size))/2:0);
+   if(x<extent||x>w-extent||y<half||y>h-half||(!p.mode&&!p.logo&&nearby(x,y)))continue;
+   if(boxes.some(([u,v,k])=>Math.abs(v-y)<half+13&&Math.abs(u-x)<extent+k+3))continue;
+   const pin={x,y,p,extent};
    cells.set(Math.floor(x/spacing)*10000+Math.floor(y/spacing),pin);
-   pins.push(pin);boxes.push([x,y,half+2]);
+   pins.push(pin);boxes.push([x,y,extent+2]);
    if(p.kind==='bus'||p.kind==='ferry')p.stop??={p:[p.a,p.b],mode:p.kind,name:p.name};
    p.key??='poi/'+(p.stop?.id||p.kind+'/'+Math.round(p.a)+'/'+Math.round(p.b));
    const s=placeSymbol(p.key,drawPlaceIcon,p.a/1e6,p.b/1e6,x,y);
    s.logo=p.logo||p.stop?.logo;s.mode=p.mode;s.style=p.style;s.size=p.mode?Math.min(18,size):size;
-   s.stop=p.stop;s.hitWidth=s.hitHeight=Math.max(16,half)
+   s.stop=p.stop;s.hitWidth=Math.max(16,extent);s.hitHeight=Math.max(16,half)
   }
-  for(const {x,y,p} of pins){
+  for(const {x,y,p,extent} of pins){
    if(!p.name||!p.mode&&seen.has(p.name))continue;
    const k=g.measureText(p.name).width/2+3;
    if(k>Math.min(w/2,120))continue;
-   const off=k+half+3;
+   const off=k+extent+3;
    for(const [u,v] of [[x+off,y],[x-off,y],[x,y+half+12],[x,y-half-12]]){
     if(u<k||u>w-k||v<10||v>h-10)continue;
     if(boxes.some(([a,b,c])=>Math.abs(a-u)<k+c&&Math.abs(b-v)<19))continue;

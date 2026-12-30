@@ -88,7 +88,7 @@ function drawRailMarker(g,s){
  if(s.small){
   g.fillStyle='#f8fafc';g.strokeStyle='#172335';g.lineWidth=1.8;
   g.beginPath();g.arc(0,0,s.tram?2.9:3.6,0,Math.PI*2);g.fill();g.stroke()
- }else if(!drawLogo(g,s.stop.logo,0,0,17,true))stationIcon(g,0,0,s.stop.mode,s.tram?15:17);
+ }else drawStopIcons(g,s.stop,0,0,17,false);
  g.restore()
 }
 function drawRailName(g,s){
@@ -235,32 +235,33 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
   const small=!!stop.members||tier<3;
   const px=X(...stop.p)/factor,py=Y(...stop.p)/factor,tram=stop.mode==='tram';
   if(px<0||px>w||py<0||py>h)continue;
+  const extent=small?5:11+iconSpan(stop,17)/2;
   let x=px,y=py;
   if(!small){
-   const clampX=v=>Math.min(w-12,Math.max(12,v)),clampY=v=>Math.min(h-12,Math.max(12,v));
+   const clampX=v=>Math.min(w-extent-1,Math.max(extent+1,v)),clampY=v=>Math.min(h-12,Math.max(12,v));
    x=clampX(px);y=clampY(py);
    for(let k=0;k<64;k++){
-    if(!labels.some(o=>Math.abs(o.x-x)<23&&Math.abs(o.y-y)<23)&&x>=10&&x<w-10&&y>=10&&y<h-10)break;
+    if(!labels.some(o=>Math.abs(o.x-x)<extent+o.extent+1&&Math.abs(o.y-y)<23)&&x>=10&&x<w-10&&y>=10&&y<h-10)break;
     const angle=k*Math.PI/4,radius=25*(1+(k>>3));
     x=clampX(px+Math.cos(angle)*radius);y=clampY(py+Math.sin(angle)*radius)
    }
   }
   const key='rail/'+stop.id+(small?'/dot':'/icon');
   const s=placeSymbol(key,drawRailMarker,stop.p[0]/1e6,stop.p[1]/1e6,px*factor,py*factor,x*factor,y*factor);
-  s.stop=stop;s.factor=factor;s.small=small;s.tram=tram;
+  s.stop=stop;s.factor=factor;s.small=small;s.tram=tram;s.hitWidth=Math.max(15,extent*factor);
   s.leader=dark?'#abcbfa':'#456ba7';
-  labels.push({x,y,stop,tram,small,key,px,py})
+  labels.push({x,y,stop,tram,small,key,px,py,extent})
  }
- for(const {x,y,stop,tram,small,key,px,py} of labels){
+ for(const {x,y,stop,tram,small,key,px,py,extent} of labels){
   const name=stop.name;
   if(!name)continue;
   g.font=(tram?'600 10.5':small?'600 11.5':'600 12')+'px '+mapTypeface(network.tokyo);
   const half=g.measureText(name).width/2+5;
-  const gap=small?7:11,off=small?13:17;
+  const gap=small?7:extent,off=small?13:17;
   for(const [u,v] of [[x+gap+half,y],[x-gap-half,y],[x,y+off],[x,y-off]]){
    const side=u===x?0:u>x?1:-1;
    if(u-half<0||u+half>w||v<10||v>h-10||boxes.some(([a,b,c])=>Math.abs(a-u)<c+half&&Math.abs(b-v)<21))continue;
-   if(labels.some(o=>o.stop!==stop&&Math.abs(o.x-u)<half+(o.small?4:10)&&Math.abs(o.y-v)<14))continue;
+   if(labels.some(o=>o.stop!==stop&&Math.abs(o.x-u)<half+o.extent&&Math.abs(o.y-v)<14))continue;
    boxes.push([u,v,half]);
    seen.add(name);
    const slot=side||(v>y?'b':'t');
@@ -271,7 +272,7 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
    break
   }
  }
- for(const pin of labels)boxes.push([pin.x,pin.y,pin.small?5:11]);
+ for(const pin of labels)boxes.push([pin.x,pin.y,pin.extent]);
  for(let i=startBox;i<boxes.length;i++)boxes[i]=boxes[i].map(n=>n*factor);
  g.restore()
 }

@@ -5,7 +5,7 @@ const nightInk={
 };
 const dayInk={
  '#818b96':'#b6bec5','#d9dde1':'#e1e5e6','#ffffff':'#f9fafb','#ffea80':'#e2ab4e',
- '#f8fafb':'#fafbfc','#c6cbd0':'#a6bdbd','#9da5ad':'#80979a','#505c68':'#445962','#b9c2ca':'#d1dadd'
+ '#f8fafb':'#fafbfc','#c6cbd0':'#e7e3dc','#9da5ad':'#b5aea5','#505c68':'#827e79','#b9c2ca':'#fbfaf6'
 };
 const roadZoom=16.5;
 function releaseRoads(){

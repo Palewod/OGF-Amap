@@ -4,7 +4,7 @@ import gzip, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 import xml.etree.ElementTree as ET
 from urllib.parse import urlencode
 from partition import partition
-import logos
+import logos, facilities
 
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
@@ -54,6 +54,8 @@ def fetch():
         query('hx-'+key+'.json',AREA+'(rel(area.a)[type=route][route~"^('+kind+')$"];rel(area.a)[type=route_master][route_master~"^('+kind+')$"];);out geom;')
     query('hx-members.json',AREA+rels+'node(r);out;')
     query('hx-closed.json',AREA+rels+'way(r)(if:is_closed());out tags;')
+    query('hx-facilities.json',AREA+facilities.QUERY)
+    query('hx-rail-operators.json',AREA+'(rel(area.a)[type=route][route=railway];rel(area.a)[type=route_master][route_master=railway];);out body;',allow_empty=True)
     query('hx-logos.json',AREA+logos.query_body(),allow_empty=True)
     fetch_surfaces()
     areas=read(TOOLS/'areas.json')
@@ -94,7 +96,14 @@ def publish(out):
             files[f'{key}-{i//131072}.bin']=raw[i:i+131072]
     files.update(partition(out))
     if Path('hx-logos.json').exists():
-        files.update(logos.build_logos(e for name in ('hx-sites','hx-station','hx-logos') for e in read(name+'.json')['elements']))
+        relations=[]
+        for name in ('hx-train','hx-urban','hx-bus'):
+            for e in read(name+'.json')['elements']:
+                for member in e.get('members',[]):member.pop('geometry',None)
+                relations.append(e)
+        relations.extend(read('hx-rail-operators.json')['elements'])
+        files.update(facilities.build(read('hx-facilities.json')['elements']))
+        files.update(logos.build_logos((e for name in ('hx-sites','hx-station','hx-logos') for e in read(name+'.json')['elements']),relations))
     version=hashlib.sha256(b''.join(files[k] for k in sorted(files))).hexdigest()[:16]
     for name,data in files.items():
         (LIVE/name).parent.mkdir(exist_ok=True)
@@ -108,6 +117,8 @@ def publish(out):
             if Path('hx-logos.json').exists():
                 s,n=re.subn(r'const logoCells=new Set\(\[[^\]]*\]\)',logos.manifest(files),s)
                 require(n==1,'missing logo manifest')
+                s,n=re.subn(r'const facilityCells=new Set\(\[[^\]]*\]\)',facilities.manifest(files),s)
+                require(n==1,'missing facility manifest')
         s,n=re.subn(r"(\.bin\?v=|const dataVersion='|app\.js\?v=)[\w-]+",lambda m:m[1]+version,s)
         require(n==(1 if p.suffix=='.js' else 2),'missing cache key')
         p.write_text(s,'utf8')
