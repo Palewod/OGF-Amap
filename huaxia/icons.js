@@ -13,14 +13,28 @@ function stationIcon(g,x,y,mode,size,road=false){
   line(-4.9,5.5,-4.9,-5,0,2.6,4.9,-5,4.9,5.5);
   g.restore();return
  }
- const mono=mode==='monorail',tram=mode==='tram';
- if(tram){line(-3.5,-7.8,3.5,-7.8);line(-1,-7.8,-.5,-5);line(1,-7.8,.5,-5)}
+ if(mode==='tram'||mode==='light_rail'){
+  // Streetcar with a diamond collector vs. a low-floor articulated side view.
+  g.lineWidth=1.35;
+  if(mode==='tram'){
+   line(0,-9,3.3,-7,0,-5,-3.3,-7,0,-9);
+   rect(-5.5,-5,11,10,2);
+   line(-2.3,5,-5,8);line(2.3,5,5,8);
+   g.fillStyle=ink;rect(-4.2,-3.6,8.4,4.7,1);rect(-3.9,2.2,2,1.6,.6);rect(1.9,2.2,2,1.6,.6)
+  }else{
+   line(-1,-4,2,-7,5,-7);line(-6.5,6,6.5,6);
+   g.beginPath();g.moveTo(-8,3.5);g.lineTo(-8,-4);g.lineTo(4,-4);g.quadraticCurveTo(6,-4,8,2);g.lineTo(7,3.5);g.fill();
+   g.fillStyle=ink;rect(-7,-2.8,3.2,3,.4);rect(-2.6,-2.8,3,3,.4);rect(1.6,-2.8,3.5,3,.6)
+  }
+  g.restore();return
+ }
+ const mono=mode==='monorail';
  if(!mono){line(-2,4,-4.8,7.2);line(2,4,4.8,7.2);line(-3,5.8,3,5.8)}
  else{rect(-1.35,3.5,2.7,4.4,.5);line(-2,7.5,2,7.5)}
- const top=tram?-5:-6.4;
- rect(-5,top,10,4.6-top,mono?3.8:tram?3:2.1);
+ const top=-6.4;
+ rect(-5,top,10,4.6-top,mono?3.8:2.1);
  g.fillStyle=ink;rect(-3.8,top+1.9,7.6,-top-1.8,mono?1.9:1);
- if(!tram&&!mono)rect(-1.7,top+.6,3.4,.75,.3);
+ if(!mono)rect(-1.7,top+.6,3.4,.75,.3);
  for(const a of [-3.1,3.1])rect(a-.85,2,1.7,1,.45);
  if(mono)rect(-2.35,2.3,4.7,2.5,.7)
  g.restore()

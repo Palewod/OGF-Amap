@@ -131,7 +131,7 @@ button,input,header,aside,footer,nav,dialog,#stationCard,a,.maplibregl-ctrl{touc
 <div id="stationServices" aria-live="polite"></div></section>
 <dialog id="panel"><form><h3></h3><label><span></span><input type="search" autocomplete="off"></label><button class="primary">前往</button> <button type="button" id="share">分享位置</button><button type="button" id="api">返回全境</button><button type="button" id="closeBtn" aria-label="关闭">×</button><div id="results"></div></form></dialog>
 <script src="packets.js?v=m6"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m4"></script>
-<script src="national.js?v=m4b"></script><script src="icons.js?v=m6"></script><script src="transit.js?v=m6"></script><script>
+<script src="national.js?v=m7"></script><script src="icons.js?v=m7"></script><script src="transit.js?v=m7"></script><script>
 const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
 
 const blocks=new Map(),blockSize=131072;
@@ -149,7 +149,9 @@ function block(url,size){
  if(blocks.size>=(mobile?16:28))blocks.delete(blocks.keys().next().value);
  blocks.set(url,p);return p
 }
+let hasSurfaces=false;
 for(const [name,length] of Object.entries({"hx":609409,"hx-poi":181674,"hx-detail":17122673})){
+ if(name==='hx-surfaces')hasSurfaces=true;
  const key=new URL(name+'.pmtiles',document.baseURI).href;
  protocol.add(new pmtiles.PMTiles({getKey:()=>key,async getBytes(offset,count,signal){
   const end=Math.min(offset+count,length),first=Math.floor(offset/blockSize);
@@ -187,18 +189,20 @@ const style={version:8,sources:{[nation]:nationwide,country:src('hx'),points:src
  {id:'main',type:'line',source:'country','source-layer':'highways',paint:{'line-color':'#8daac4','line-width':1.1}},
  ...nationalLayers(),
  fill('block','#33435b'),fill('park','#115454'),fill('water','#143361'),fill('underground','#746897',.42),fill('stationArea','#547fc3',.52),
+ ...(hasSurfaces?surfaceLayers():[]),
  road('stream',['stream'],'#194477',2),road('path',['path','pier'],'#4e6378',.75),road('street',['street','service'],'#263040',2.4),
  road('avenue',['avenue'],'#445569',3.6),road('major',['major'],'#566981',4.4),road('rail',['rail','metro'],'#7186a0',1),
  nationalBuildings(),
  detail('building-3d','fill-extrusion','areas',is('building'),{'fill-extrusion-color':'#526c8a','fill-extrusion-base':['coalesce',['get','base'],0],'fill-extrusion-height':['get','height']})
 ]};
-const deferredLayers=style.layers.filter(l=>l.source==='points'||l.source==='openmaptiles'||l.id==='hx-buildings');
+const deferredLayers=style.layers.filter(l=>l.source==='surfaces'||l.source==='points'||l.source==='openmaptiles'||l.id==='hx-buildings');
 style.layers=style.layers.filter(l=>!deferredLayers.includes(l));
 delete style.sources.points;delete style.sources.openmaptiles;
 let detailed=false;
 function addDetails(){
  if(detailed||map.getZoom()<10.5)return;
  detailed=true;
+ if(hasSurfaces)map.addSource('surfaces',src('hx-surfaces'));
  map.addSource('points',src('hx-poi'));
  map.addSource('openmaptiles',src('hx-detail'));
  for(const l of deferredLayers)map.addLayer(l)

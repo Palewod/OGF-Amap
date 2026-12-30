@@ -12,6 +12,17 @@ function nationalLayers(){
  add('grass','landcover','fill','#204841','#d5e8cb',6,cls('wood','grass','farmland','wetland'));
  add('settled','landuse','fill','#33435b','#eae6dc',7,cls('residential','retail','industrial','commercial'));
  add('green','park','fill','#115454','#c1e3c6',9);
+ add('wetland','landcover','fill','#20484c','#bfded5',8,cls('wetland'));
+ add('sand','landcover','fill','#58503e','#eadcb4',9,cls('sand','beach'));
+ add('rock','landcover','fill','#414957','#d5d3ca',9,cls('rock','bare_rock','scree'));
+ add('farms','landcover','fill','#344d40','#dae4b9',9,cls('farmland'));
+ add('airport-ground','aeroway','fill','#353f53','#e0e1e6',10,cls('aerodrome','apron'));
+ if(!hasSurfaces){
+  add('vegetation','landcover','fill','#285346','#bcd7ad',10,['in',['get','subclass'],['literal',['scrub','heath','orchard','vineyard']]]);
+  add('pitch','landuse','fill','#226152','#a4d9b3',13,cls('pitch'));
+  add('taxiway','aeroway','line','#596780','#b5bdc9',11,cls('taxiway'),{'line-width':width(.3,4,128)});
+  add('runway','aeroway','line','#78859d','#939faf',10,cls('runway'),{'line-width':width(.6,9,288)})
+ }
  add('water','water','fill','#192e49','#a8d5f6',5);
  add('river','waterway','line','#194477','#92c7ee',9,null,{'line-width':width(.3,1.1,7)});
  for(const [id,types,min,a,b,c] of [
@@ -27,6 +38,35 @@ function nationalLayers(){
  for(const layer of ['poi','place','transportation_name'])add(layer,layer,layer==='transportation_name'?'line':'circle','#ffffff','#ffffff',layer==='place'?7:13,null,{[layer==='transportation_name'?'line-opacity':'circle-opacity']:0});
  return layers
 }
+// Use the existing national source for broad cover and the OGF archive
+// for exact sports grounds, vegetation and airport geometry.
+function surfaceLayers(){
+ const layers=[];
+ function add(id,sourceLayer,type,night,day,minzoom,filter,extra={}){
+  const key='ogf-'+id;
+  nationalColors[key]=day;
+  layers.push({id:key,source:'surfaces','source-layer':sourceLayer,type,minzoom,filter,
+   paint:{[type+'-color']:night,...extra}})
+ }
+ const isKind=k=>['==',['get','kind'],k];
+ for(const [k,night,day,z] of [
+  ['scrub','#224c43','#bad8ac',10],['heath','#364d43','#d2dcaf',10],
+  ['orchard','#2a554a','#b4dba1',10],['vineyard','#3c5649','#ccdfa0',10],
+  ['apron','#41495b','#d4d7df',10],['pitch','#226152','#a4d9b3',13],
+  ['track','#795151','#dda393',13],['helipad','#747d90','#a2adbc',13],
+  ['taxiway','#525f75','#bec6d1',11],['runway','#738098','#969fad',10]
+ ])add(k,'surface','fill',night,day,z,isKind(k));
+ const scale=(z,w)=>['interpolate',['exponential',2],['zoom'],z,1,14,w,19,w*32];
+ add('pitch-edge','surface','line','#77a699','#eff8ee',15,isKind('pitch'),{'line-width':1});
+ for(const [k,night,day,z,w] of [
+  ['track','#b57970','#cc846f',13,1.2],['taxiway','#596780','#b5bdc9',11,4],
+  ['runway','#78859d','#939faf',10,9]
+ ])add(k+'-line','axis','line',night,day,z,isKind(k),{'line-width':scale(z,w)});
+ add('runway-center','axis','line','#c3cbd7','#f4f6fa',14,isKind('runway'),
+  {'line-width':['interpolate',['linear'],['zoom'],14,.65,19,2.5],'line-dasharray':[6,5]});
+ return layers
+}
+
 const nationwide={type:'vector',tiles:['ogfbase://tiles/{z}/{x}/{y}.pbf'],bounds:[139.612,2.983,167.116,37.289],minzoom:5,maxzoom:14,attribution:'<a href="https://ogfvector.infinatio.us/">OGF Vector</a>'};
 const category={restaurant:'food',fast_food:'food',cafe:'coffee',pub:'bar',bar:'bar',bus_stop:'bus',bus_station:'bus',ferry_terminal:'ferry',airport:'airport',aerodrome:'airport',university:'school',college:'school',kindergarten:'school',pharmacy:'medical',clinic:'medical',doctors:'medical',supermarket:'shop',mall:'shop',department_store:'shop',convenience:'shop',post_office:'post',attraction:'sight',stadium:'sport',toilets:'toilet'};
 function nationalPoints(unique,query,z,bounds){
@@ -114,7 +154,7 @@ let recoveryTimer,autoRecovery=0,lastFailure=0;
 function tileError(e){
  const id=e.sourceId,t=e.tile?.tileID?.canonical;
  if(e.error?.name==='AbortError')return;
- if(![nation,'openmaptiles','points','country'].includes(id)){console.warn(e.error);return}
+ if(![nation,'openmaptiles','points','country','surfaces'].includes(id)){console.warn(e.error);return}
  const now=performance.now();
  if(now-lastFailure>60000)autoRecovery=0;
  lastFailure=now;
