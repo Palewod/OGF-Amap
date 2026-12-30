@@ -87,8 +87,8 @@ function drawRailMarker(g,s){
  }
  if(s.small){
   g.fillStyle='#f8fafc';g.strokeStyle='#172335';g.lineWidth=1.8;
-  g.beginPath();g.arc(0,0,s.tram?2.9:3.6,0,Math.PI*2);g.fill();g.stroke()
- }else drawStopIcons(g,s.stop,0,0,17,false);
+  g.beginPath();g.arc(0,0,s.size*(s.tram ? .16 : .2),0,Math.PI*2);g.fill();g.stroke()
+ }else drawStopIcons(g,s.stop,0,0,s.size,false);
  g.restore()
 }
 function drawRailName(g,s){
@@ -228,40 +228,41 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
  const factor=Math.min(1.16,Math.max(.95,symbolScale(z))),startBox=boxes.length;
  g.scale(factor,factor);w/=factor;h/=factor;
  // The caller supplies visible rail markers only, already sorted by priority.
- const pins=stops;
+ const pins=stops,size=stopDiameter(poiDiameter(z))/factor;
  const labels=[];
  for(const stop of pins){
   const tier=stopTier(stop,z);if(!tier)continue;
   const small=!!stop.members||tier<3;
   const px=X(...stop.p)/factor,py=Y(...stop.p)/factor,tram=stop.mode==='tram';
   if(px<0||px>w||py<0||py>h)continue;
-  const extent=small?5:11+iconSpan(stop,17)/2;
+  const radius=small?size*.2+1.5:size/2+2.5;
+  const extent=radius+(small?0:iconSpan(stop,size)/2);
   let x=px,y=py;
   if(!small){
-   const clampX=v=>Math.min(w-extent-1,Math.max(extent+1,v)),clampY=v=>Math.min(h-12,Math.max(12,v));
+   const clampX=v=>Math.min(w-extent-1,Math.max(extent+1,v)),clampY=v=>Math.min(h-radius-1,Math.max(radius+1,v));
    x=clampX(px);y=clampY(py);
    for(let k=0;k<64;k++){
-    if(!labels.some(o=>Math.abs(o.x-x)<extent+o.extent+1&&Math.abs(o.y-y)<23)&&x>=10&&x<w-10&&y>=10&&y<h-10)break;
-    const angle=k*Math.PI/4,radius=25*(1+(k>>3));
-    x=clampX(px+Math.cos(angle)*radius);y=clampY(py+Math.sin(angle)*radius)
+    if(!labels.some(o=>Math.abs(o.x-x)<extent+o.extent+1&&Math.abs(o.y-y)<radius+o.radius+1)&&x>=10&&x<w-10&&y>=10&&y<h-10)break;
+    const angle=k*Math.PI/4,step=(size+8)*(1+(k>>3));
+    x=clampX(px+Math.cos(angle)*step);y=clampY(py+Math.sin(angle)*step)
    }
   }
   const key='rail/'+stop.id+(small?'/dot':'/icon');
   const s=placeSymbol(key,drawRailMarker,stop.p[0]/1e6,stop.p[1]/1e6,px*factor,py*factor,x*factor,y*factor);
-  s.stop=stop;s.factor=factor;s.small=small;s.tram=tram;s.hitWidth=Math.max(15,extent*factor);
+  s.stop=stop;s.factor=factor;s.size=size;s.hitHeight=Math.max(15,radius*factor);s.small=small;s.tram=tram;s.hitWidth=Math.max(15,extent*factor);
   s.leader=dark?'#abcbfa':'#456ba7';
-  labels.push({x,y,stop,tram,small,key,px,py,extent})
+  labels.push({x,y,stop,tram,small,key,px,py,extent,radius})
  }
- for(const {x,y,stop,tram,small,key,px,py,extent} of labels){
+ for(const {x,y,stop,tram,small,key,px,py,extent,radius} of labels){
   const name=stop.name;
   if(!name)continue;
   g.font=(tram?'600 10.5':small?'600 11.5':'600 12')+'px '+mapTypeface(network.tokyo);
   const half=g.measureText(name).width/2+5;
-  const gap=small?7:extent,off=small?13:17;
+  const gap=small?radius+2:extent,off=radius+8;
   for(const [u,v] of [[x+gap+half,y],[x-gap-half,y],[x,y+off],[x,y-off]]){
    const side=u===x?0:u>x?1:-1;
    if(u-half<0||u+half>w||v<10||v>h-10||boxes.some(([a,b,c])=>Math.abs(a-u)<c+half&&Math.abs(b-v)<21))continue;
-   if(labels.some(o=>o.stop!==stop&&Math.abs(o.x-u)<half+o.extent&&Math.abs(o.y-v)<14))continue;
+   if(labels.some(o=>o.stop!==stop&&Math.abs(o.x-u)<half+o.extent&&Math.abs(o.y-v)<o.radius+8))continue;
    boxes.push([u,v,half]);
    seen.add(name);
    const slot=side||(v>y?'b':'t');
