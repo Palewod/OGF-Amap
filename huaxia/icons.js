@@ -79,12 +79,25 @@ function stationZoom(latE6){
  return Math.log2(40075016.686*Math.cos(latE6*Math.PI/180e6)*108/(512*150))
 }
 const logoImages=new Map();
+// Uploaded marks are trimmed to their ink bounds. Sample once per decode
+// so transparent artwork clears the mask and solid backgrounds stay full bleed.
+function needsLogoInset(image){
+ const sample=document.createElement('canvas');
+ sample.width=sample.height=12;
+ const ctx=sample.getContext('2d');
+ ctx.drawImage(image,0,0,12,12);
+ const pixels=ctx.getImageData(0,0,12,12).data;
+ return [0,11,132,143].some(i=>pixels[4*i+3]<245)
+}
 function drawLogo(g,key,x,y,size,rail){
  if(!key)return false;
  let image=logoImages.get(key);
  if(!image){
   image=new Image(64,64);logoImages.set(key,image);
-  image.onload=labels;
+  image.onload=()=>{
+   if(key.startsWith('user-'))image.inset=needsLogoInset(image);
+   labels()
+  };
   image.onerror=()=>{setTimeout(()=>{if(logoImages.get(key)===image)logoImages.delete(key)},30000)};
   if(logoImages.size>96)logoImages.delete(logoImages.keys().next().value);
   const src=key.startsWith('user-')?userMarks.src(key):'logos/'+encodeURIComponent(key)+'.svg?v=m11';
@@ -97,7 +110,10 @@ function drawLogo(g,key,x,y,size,rail){
  else g.arc(0,0,r,0,Math.PI*2);
  g.fillStyle='#fff';g.fill();
  g.strokeStyle=theme==='dark'?'#111e33':'#fff';g.lineWidth=rail?3.6:3;g.stroke();
- g.clip();g.drawImage(image,-r,-r,size,size);
+ // Restore the inner half of the stroke as a white backing.
+ if(image.inset)g.fill();
+ const side=image.inset?size*(rail ? .78 : .69):size;
+ g.clip();g.drawImage(image,-side/2,-side/2,side,side);
  g.restore();return true
 }
 function iconSpan(stop,size){
