@@ -33,7 +33,11 @@ def add(e,p,k):
  key=e['type'][0]+str(e['id'])
  if inside(p):stops[key]=dict(id=key,p=p,name=name(t),mode=k,ref=t.get('ref',''),routes=[],terminals=[])
 areas=[]
+exits=[]
 for e in read('hx-sites')+read('hx-station'):
+ if e['tags'].get('railway')=='subway_entrance':
+  if e['type']=='node' and inside(pt(e)):exits.append(e)
+  continue
  add(e,center(e),mode(e['tags']))
  if e['type']=='way' and e['tags'].get('public_transport')=='station' and 'w'+str(e['id']) in stops:
   ring=[[p['lon'],p['lat']] for p in e['geometry']]
@@ -113,7 +117,8 @@ for entry in tracks.values():
  if len(p)>10:
   line=LineString(list(zip(p[::2],p[1::2])))
   entry['overview']=[int(v) for point in line.simplify(480,preserve_topology=False).coords for v in point]
-out=dict(routes=routes,tracks=list(tracks.values()),stops=list(stops.values()))
+from partition import exit_rows
+out=dict(exits=exit_rows(exits),routes=routes,tracks=list(tracks.values()),stops=list(stops.values()))
 assert routes and tracks and stops
 print('relations',len(rels),'skipped without HX line geometry',skipped)
 print('lines',collections.Counter(r['mode'] for r in routes),'segments',len(tracks),'stations',collections.Counter(s['mode'] for s in stops.values()),'terminals',sum(bool(s['terminals']) for s in stops.values()))

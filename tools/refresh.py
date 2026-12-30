@@ -42,7 +42,7 @@ def query(name, body, xml=False):
 def fetch():
     query('huaxia-boundary.json','rel(28652);out geom;')
     query('hx-cities.json',AREA+'node(area.a)[place=city];out;')
-    query('hx-sites.json',AREA+'(nw(area.a)[railway~"^(station|halt|tram_stop)$"];nw(area.a)[public_transport=station];node(area.a)[highway=bus_stop];);out geom;')
+    query('hx-sites.json',AREA+'(nw(area.a)[railway~"^(station|halt|tram_stop|subway_entrance)$"];nw(area.a)[public_transport=station];node(area.a)[highway=bus_stop];);out geom;')
     query('hx-station.json',AREA+'(rel(area.a)[railway=station];rel(area.a)[public_transport=station];);out center;')
     modes='subway|tram|light_rail|monorail|train|bus|ferry'
     rels='rel(area.a)[type=route][route~"^('+modes+')$"];'

@@ -4,7 +4,7 @@ function mapTypeface(tokyo){
 // CSS pixels per service. Smooth the transition between overview and detail.
 function routeWidth(z,tram,count){
  const main=z<15?Math.max(.9,3.65*2**((z-15)*.30)):3.65*2**((z-15)*.105);
- return Math.max(.72,main*(tram?.70:1)/Math.sqrt(count))
+ return Math.max(.55,main*.5*(tram?.70:1)/Math.sqrt(count))
 }
 // A stop can be a terminus for one service and an intermediate stop for another.
 function stopTier(stop,z){
@@ -99,27 +99,89 @@ function drawRailMarker(g,s){
   g.moveTo(-s.dx/s.factor,-s.dy/s.factor);g.lineTo(0,0);g.stroke()
  }
  if(s.small){
-  g.fillStyle=s.color;g.strokeStyle=s.halo;g.lineWidth=1.3;
-  g.beginPath();g.arc(0,0,s.tram?3.2:4.6,0,Math.PI*2);g.fill();g.stroke()
- }else stationIcon(g,0,0,s.stop.mode,s.tram?20:23);
+  g.fillStyle='#f8fafc';g.strokeStyle='#172335';g.lineWidth=1.8;
+  g.beginPath();g.arc(0,0,s.tram?3.4:4.4,0,Math.PI*2);g.fill();g.stroke()
+ }else stationIcon(g,0,0,s.stop.mode,s.tram?15:17);
  g.restore()
 }
 function drawRailName(g,s){
  g.save();g.translate(s.x,s.y);g.scale(s.factor,s.factor);
  g.font=s.font;g.strokeStyle=s.halo;g.lineWidth=3.5;g.fillStyle=s.color;
  g.strokeText(s.name,0,0);g.fillText(s.name,0,0);
- if(s.badge){
-  g.font='600 10px '+mapTypeface(false);
-  const bw=g.measureText(s.badge).width+10,bx=s.side*(bw/2-s.half+4);
-  g.fillStyle=s.ink.color;g.beginPath();g.roundRect(bx-bw/2,11,bw,15,3);g.fill();
-  g.fillStyle=s.ink.text;g.fillText(s.badge,bx,19)
+ g.restore()
+}
+// Candidate anchors lie on visible segments. Do not repeat a service on
+// its return track, or allow a badge to cover a station or an exit.
+function routeAnchors(out,points,track,services,routes,w,h,dark){
+ for(let j=1;j<points.length;j++){
+  const [x,y]=points[j-1],[u,v]=points[j],dx=u-x,dy=v-y;
+  if(Math.max(x,u)<16||Math.max(y,v)<16||Math.min(x,u)>w-16||Math.min(y,v)>h-16)continue;
+  const len=Math.hypot(dx,dy);
+  if(len<.01)continue;
+  const count=Math.min(64,Math.max(1,Math.ceil(len/200)));
+  for(let k=0;k<count;k++){
+   const t=(k+.5)/count,a=x+dx*t,b=y+dy*t;
+   if(a<24||a>w-24||b<18||b>h-18)continue;
+   for(const id of services){
+    const line=routes[id],ref=line.ref?.trim();
+    if(!ref||ref.length>8)continue;
+    out.push({x:a,y:b,ref,color:line.color,key:'line/'+track.id+'/'+id+'/'+j+'/'+k,
+     score:Math.hypot(a-w/2,b-h/2)-Math.min(len,80)*.3,dark})
+   }
+  }
+ }
+}
+function placeRouteBadges(g,candidates,boxes){
+ const used=[];
+ g.font='700 12px '+mapTypeface(false);
+ candidates.sort((a,b)=>a.score-b.score);
+ for(const p of candidates){
+  const {x,y,ref,color}=p;
+  if(used.some(q=>Math.hypot(q.x-x,q.y-y)<(q.ref===ref&&q.color===color?285:88)))continue;
+  const half=Math.max(10,g.measureText(ref).width/2+5);
+  if(x-half<4||x+half>innerWidth-4||boxes.some(([u,v,r])=>Math.abs(x-u)<r+half+5&&Math.abs(y-v)<23))continue;
+  const pos=map.unproject([x,y]);
+  const s=placeSymbol(p.key,drawRouteBadge,pos.lng,pos.lat,x,y);
+  s.half=half;s.ref=ref;s.ink=routeInk(color,p.dark);s.font=g.font;s.dark=p.dark;
+  boxes.push([x,y,half+3]);used.push(p)
+ }
+}
+function drawRouteBadge(g,s){
+ g.save();g.beginPath();g.roundRect(s.x-s.half,s.y-9.5,s.half*2,19,5.5);
+ g.fillStyle=s.ink.color;g.fill();g.lineWidth=2;g.strokeStyle=s.dark?'#101927':'#fff';g.stroke();
+ g.font=s.font;g.fillStyle=s.ink.text;g.fillText(s.ref,s.x,s.y+.6);g.restore()
+}
+function placeExits(rows,X,Y,w,h,z,boxes){
+ const size=Math.min(16,12+(z-16.5)*1.5);
+ for(const [id,a,b,ref] of rows){
+  const x=X(a,b),y=Y(a,b),r=(size+Math.min(6,Math.max(0,ref.length-1)*3))/2;
+  if(x<r||y<r||x>w-r||y>h-r)continue;
+  if(boxes.some(([u,v,k])=>Math.abs(x-u)<r+k+2&&Math.abs(y-v)<r+9))continue;
+  const s=placeSymbol('exit/'+id,drawExit,a/1e6,b/1e6,x,y);
+  s.r=r;s.ref=ref;boxes.push([x,y,r+1])
+ }
+}
+function drawExit(g,s){
+ g.save();g.translate(s.x,s.y);
+ g.beginPath();g.arc(0,0,s.r,0,Math.PI*2);
+ g.fillStyle='#f5a466';g.fill();g.lineWidth=1.2;g.strokeStyle=theme==='dark'?'#212839':'#fff';g.stroke();
+ g.strokeStyle=g.fillStyle='#352b2c';
+ if(s.ref){
+  g.font='700 '+Math.min(11,s.r*1.46)+'px '+mapTypeface(false);
+  g.fillText(s.ref,0,.45,1.53*s.r)
+ }else{
+  const r=s.r*.53;
+  g.beginPath();g.moveTo(-r,0);g.lineTo(r,0);g.moveTo(0,-r);g.lineTo(r,0);g.lineTo(0,r);
+  g.lineCap='round';g.lineWidth=1.55;g.stroke()
  }
  g.restore()
 }
+
 function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
  const {routes,tracks,stops}=network;
- const halo=dark?'#142338':'#f9fcff',ink=dark?'#f5faff':'#162c43';
+ const halo=dark?'#142338':'#f9fcff';
  g.save();g.lineCap=g.lineJoin='round';
+ const badges=z>=14.5?[]:null;
  const runs=[],clip=map.getPitch()>0?transitClipper(w,h):p=>[p];
  for(const track of tracks){
   const source=track.p,limit=z<15?2:4;
@@ -134,6 +196,7 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
    if(points.length<2||points.every(p=>p[0]<-24)||points.every(p=>p[0]>w+24)||points.every(p=>p[1]<-24)||points.every(p=>p[1]>h+24))continue;
    // Orient neighbouring tracks alike to keep stripe order stable.
    if(source[0]>source.at(-2))points.reverse();
+   if(badges)routeAnchors(badges,points,track,lines,routes,w,h,dark);
    lines.forEach((id,i)=>{
     const line=routes[id],tram=line.mode==='tram';
     const width=routeWidth(z,tram,lines.length);
@@ -149,9 +212,9 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
   }
  }
  runs.sort((a,b)=>Number(a.tram)-Number(b.tram)||a.id-b.id);
- railFrame={runs,halo,z};
+ railFrame={runs,halo,z,badges};
  g.globalAlpha=1;
- const factor=Math.max(.88,symbolScale(z)),startBox=boxes.length;
+ const factor=Math.min(1.16,Math.max(.95,symbolScale(z))),startBox=boxes.length;
  g.scale(factor,factor);w/=factor;h/=factor;
  // The caller supplies visible rail markers only, already sorted by priority.
  const pins=stops;
@@ -161,9 +224,6 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
   const small=tier<3;
   const px=X(...stop.p)/factor,py=Y(...stop.p)/factor,tram=stop.mode==='tram';
   if(px<0||px>w||py<0||py>h)continue;
-  const candidates=tier===1?stop.terminals:stop.routes;
-  let line=routes[candidates[0]]||{color:'#377de1',ref:''};
-  for(const id of candidates)if(routes[id].ref&&routes[id].ref.length<=5){line=routes[id];break}
   let x=px,y=py;
   if(!small){
    const clampX=v=>Math.min(w-12,Math.max(12,v)),clampY=v=>Math.min(h-12,Math.max(12,v));
@@ -177,27 +237,26 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
   const key='rail/'+stop.id+(small?'/dot':'/icon');
   const s=placeSymbol(key,drawRailMarker,stop.p[0]/1e6,stop.p[1]/1e6,px*factor,py*factor,x*factor,y*factor);
   s.stop=stop;s.factor=factor;s.small=small;s.tram=tram;
-  s.halo=halo;s.color=routeInk(line.color,dark).color;s.leader=dark?'#abcbfa':'#456ba7';
-  labels.push({x,y,stop,line,tram,small,key,px,py})
+  s.leader=dark?'#abcbfa':'#456ba7';
+  labels.push({x,y,stop,tram,small,key,px,py})
  }
- for(const {x,y,stop,line,tram,small,key,px,py} of labels){
-  const name=stop.name,ref=tram?stop.ref:line.ref;
+ for(const {x,y,stop,tram,small,key,px,py} of labels){
+  const name=stop.name;
   if(!name||small&&seen.has(name))continue;
-  g.font=(tram?'500 12':small?'600 14':'600 16')+'px '+mapTypeface(network.tokyo);
+  g.font=(tram?'600 12':small?'650 14':'650 13.5')+'px '+mapTypeface(network.tokyo);
   const half=g.measureText(name).width/2+5;
-  const badge=!small&&ref&&ref.length<=5,gap=small?7:14;
-  const positions=[[x,y+17],[x,y-17],[x+gap+half,y-(badge?7:0)],[x-gap-half,y-(badge?7:0)]];
-  for(const [u,v] of small?positions:[...positions.slice(2),[x,y+23],[x,y-(badge?39:23)]]){
+  const gap=small?7:11,off=small?16:19;
+  for(const [u,v] of [[x,y+off],[x+gap+half,y],[x-gap-half,y],[x,y-off]]){
    const side=u===x?0:u>x?1:-1;
-   if(u-half<0||u+half>w||v<10||v>h-(badge?27:10)||boxes.some(([a,b,c])=>Math.abs(a-u)<c+half&&Math.abs(b-v)<21))continue;
-   if(labels.some(o=>o.stop!==stop&&Math.abs(o.x-u)<half+(o.small?4:10)&&Math.abs(o.y-v)<(badge?24:13)))continue;
-   boxes.push([u,v,half]);if(badge)boxes.push([u,v+19,half]);
+   if(u-half<0||u+half>w||v<10||v>h-10||boxes.some(([a,b,c])=>Math.abs(a-u)<c+half&&Math.abs(b-v)<21))continue;
+   if(labels.some(o=>o.stop!==stop&&Math.abs(o.x-u)<half+(o.small?4:10)&&Math.abs(o.y-v)<14))continue;
+   boxes.push([u,v,half]);
    seen.add(name);
    const slot=side||(v>y?'b':'t');
    const s=placeSymbol(key+'/'+slot,drawRailName,stop.p[0]/1e6,stop.p[1]/1e6,px*factor,py*factor,u*factor,v*factor);
    s.stop=stop;s.hitWidth=half*factor;s.hitHeight=11*factor;
    s.factor=factor;s.font=g.font;s.halo=halo;s.color=dark?'#edf5ff':'#404a57';
-   s.name=name;s.badge=badge?ref:'';s.half=half;s.side=side;s.ink=routeInk(line.color,dark);
+   s.name=name;
    break
   }
  }

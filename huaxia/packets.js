@@ -19,13 +19,13 @@ async function readBytes(url,signal,check,limit=9000){
   await new Promise(ok=>setTimeout(ok,250*(attempt+1)))
  }
 }
-function data(file,signal){
+function data(file,signal,suffix=''){
  const decode=buffer=>{
   const b=new Uint8Array(buffer);
   const raw=b[0]===31&&b[1]===139?fflate.gunzipSync(b):b;
   return JSON.parse(new TextDecoder().decode(raw))
  };
- return readBytes(file+'.bin?v='+dataVersion,signal,decode)
+ return readBytes(file+'.bin?v='+dataVersion+suffix,signal,decode)
 }
 // Only retain the visible half-degree cells. A contiguous track can occur
 // in two cells, so its snapshot ID is also its de-duplication key.
@@ -43,13 +43,15 @@ function packetWindow(){
   if(!groups)continue;
   if(need&&groups.includes('r'))files.push('r-'+k);
   if(z>=(need?11.5:14)&&groups.includes('s'))files.push('s-'+k);
+  if(z>=16.5&&groups.includes('e'))files.push('e-'+k);
   if(z>=14&&groups.includes('a'))files.push('a-'+k)
  }
  return files
 }
 function materialize(){
- const routes={},tracks=[],stops=[],shapes=[],seen=new Set(),areaIds=new Set(),areas=[];
+ const routes={},tracks=[],stops=[],exits=[],shapes=[],seen=new Set(),areaIds=new Set(),areas=[];
  for(const [file,obj] of packets){
+  if(file.startsWith('e-')){for(const row of obj)exits.push(row);continue}
   if(file.startsWith('a-')){
    areas.push(file);
    for(const [id,ring] of obj)if(!areaIds.has(id)){
@@ -77,11 +79,11 @@ function materialize(){
     if(colors.has(color))return false;
     colors.add(color);return true
    });
-   tracks.push({p,lines,box:[l,b,r,t]})
+   tracks.push({id,p,lines,box:[l,b,r,t]})
   }
  }
  stops.sort((a,b)=>Number(a.mode==='tram')-Number(b.mode==='tram')||b.routes.length-a.routes.length);
- network={tracks,stops,routes};
+ network={tracks,stops,routes,exits};
  const key=areas.join('/');
  if(key!==shapesKey){
   shapesKey=key;
@@ -104,7 +106,7 @@ async function loadWindow(force){
  const z=map.getZoom();
  if(z>=9&&(transitMode||z>=14)&&!cellIndex){
   if(dataRequests.has('index'))return;
-  const job=data('transit/index');
+  const job=data('transit/index',undefined,'-e1');
   dataRequests.set('index',job);
   try{cellIndex=await job}
   catch{packetError();return}

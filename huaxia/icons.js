@@ -109,7 +109,7 @@ function poiRenderer(network){
    if(p.kind==='bus'||p.kind==='ferry')p.stop??={p:[p.a,p.b],mode:p.kind,name:p.name};
    p.key??='poi/'+(p.stop?.id||p.kind+'/'+Math.round(p.a)+'/'+Math.round(p.b));
    const s=placeSymbol(p.key,drawPlaceIcon,p.a/1e6,p.b/1e6,x,y);
-   s.mode=p.mode;s.style=p.style;s.size=size;
+   s.mode=p.mode;s.style=p.style;s.size=p.mode?Math.min(18,size):size;
    s.stop=p.stop;s.hitWidth=s.hitHeight=Math.max(16,half)
   }
   for(const {x,y,p} of pins){

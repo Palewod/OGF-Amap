@@ -1,7 +1,7 @@
 """Generate independently cacheable, viewport-local transit data for Pages."""
 from collections import defaultdict
 from pathlib import Path
-import gzip, json, math
+import gzip, json, math, re, unicodedata
 from shapely.geometry import LineString
 from shapely.ops import linemerge
 
@@ -17,6 +17,22 @@ def cells(points):
 
 def pack(value):
     return gzip.compress(json.dumps(value,ensure_ascii=False,separators=(',',':')).encode(),6,mtime=0)
+
+def exit_rows(nodes):
+    result=[]
+    for e in nodes:
+        t=e['tags']
+        code=t.get('ref') or t.get('local_ref') or t.get('exit_ref')
+        name=unicodedata.normalize('NFKC',code or t.get('name:zh') or t.get('name','')).strip()
+        m=re.fullmatch(r'(?:出口|出入口|Exit)?\s*([A-Za-z]?\d{1,3}[A-Za-z]?|[A-Z])\s*(?:号|號)?(?:出入口|出口|口)?',name)
+        label=m[1] if m else name if code else ''
+        result.append([e['id'],round(e['lon']*1e6),round(e['lat']*1e6),label])
+    return result
+
+def exit_cells(rows):
+    cells=defaultdict(list)
+    for row in rows:cells[key(row[1],row[2])].append(row)
+    return cells
 
 def partition(out):
     def load(k):
@@ -64,6 +80,12 @@ def partition(out):
             save('d',k,[{s:m for s,m in calls.items() if m},
                         {i:n['routes'][i] for i in routeids}])
     for k,rows in areas.items():save('a',k,rows)
+    if 'exits' in n:
+        for k,rows in exit_cells(n['exits']).items():save('e',k,rows)
+    elif (out/'transit/index.bin').exists():
+        # Manual repacks of the previous snapshot can predate embedded exits.
+        for k,v in load('transit/index').items():
+            if 'e' in v:save('e',k,load('transit/e-'+k))
     overview=[]
     for ids,lines in summary.items():
         merged=linemerge(lines)
