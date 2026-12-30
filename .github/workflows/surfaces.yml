@@ -1,0 +1,30 @@
+name: Rebuild land and airfield tiles
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/surfaces.yml']
+permissions:
+  contents: write
+jobs:
+  surfaces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install shapely==2.1.2 mapbox-vector-tile==2.2.0 pmtiles==3.7.0
+      - run: |
+          python -c "import sys;sys.path.insert(0,'tools');import refresh;refresh.query('huaxia-boundary.json','rel(28652);out geom;');refresh.fetch_surfaces()"
+          python tools/hx-build.py surfaces
+          python tools/publish-surfaces.py
+      - run: |
+          git add huaxia/hx-surfaces-*.bin index.html huaxia/index.html
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Refresh land, sports and airport tiles"
+            git push origin HEAD:main
+          fi

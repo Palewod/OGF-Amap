@@ -84,6 +84,11 @@ def pack(name,rows,lo,hi):
  path.with_suffix('.json').write_text(json.dumps(summary,indent=2))
  print(summary,flush=True)
 
+if 'surfaces' in sys.argv:
+ from surfaces import build_surfaces
+ build_surfaces(pack,xy,hx)
+ sys.exit()
+
 if 'detail' not in sys.argv and 'poi' not in sys.argv:
  rows=[('territory',p,{'name':'华夏共和国'},0) for p in sh.get_parts(country)]
  source=Path('hx-overview.json') if Path('hx-overview.json').exists() else Path('hx-cities.json')

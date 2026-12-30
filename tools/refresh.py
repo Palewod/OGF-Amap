@@ -39,6 +39,9 @@ def query(name, body, xml=False):
             print(err,flush=True)
             time.sleep(30*(attempt+1))
 
+def fetch_surfaces():
+    query('hx-surfaces.json',AREA+'(wr(area.a)[natural~"^(scrub|heath)$"];wr(area.a)[landuse~"^(orchard|vineyard)$"];wr(area.a)[leisure~"^(track|pitch)$"];wr(area.a)[aeroway~"^(runway|taxiway|apron|helipad)$"];);out geom;')
+
 def fetch():
     query('huaxia-boundary.json','rel(28652);out geom;')
     query('hx-cities.json',AREA+'node(area.a)[place=city];out;')
@@ -50,12 +53,15 @@ def fetch():
         query('hx-'+key+'.json',AREA+'(rel(area.a)[type=route][route~"^('+kind+')$"];rel(area.a)[type=route_master][route_master~"^('+kind+')$"];);out geom;')
     query('hx-members.json',AREA+rels+'node(r);out;')
     query('hx-closed.json',AREA+rels+'way(r)(if:is_closed());out tags;')
+    fetch_surfaces()
     areas=read(TOOLS/'areas.json')
     # Combine adjacent windows in one Overpass set, deduplicating ways and nodes.
     parts=''.join('nw('+','.join(map(str,box))+');' for box in areas)
     query('测试用地图3.osm','('+parts+');(._;rel(bw)[type~"^(multipolygon|building)$"];);(._;>;);out body qt;',True)
 
 def build():
+    if Path('hx-surfaces.json').exists():
+        subprocess.run([sys.executable,str(TOOLS/'hx-build.py'),'surfaces'],check=True)
     for script,args in [('build',['测试用地图3.osm']),('hx-build',[]),('hx-build',['poi']),('hx-network',[])]:
         subprocess.run([sys.executable,str(TOOLS/(script+'.py')),*args],check=True)
 
@@ -76,7 +82,8 @@ def publish(out):
         require(len(a)>=.9*len(b),key+' count dropped')
     lengths={}
     files={p.name:p.read_bytes() for p in out.glob('*.bin')}
-    for key in ('hx','hx-poi','hx-detail'):
+    for key in ('hx','hx-poi','hx-detail','hx-surfaces'):
+        if key=='hx-surfaces' and not Path('hx-surfaces.json').exists():continue
         raw=(out/(key+'.pmtiles')).read_bytes()
         lengths[key]=len(raw)
         prev=sum(p.stat().st_size for p in LIVE.glob(key+'-*.bin') if re.fullmatch(key+r'-\d+.bin',p.name))
@@ -109,6 +116,7 @@ if __name__=='__main__':
                 source=Path(sys.argv[1]).resolve()
                 for name in ['huaxia-boundary','hx-cities','hx-sites','hx-station','hx-members','hx-closed','hx-urban','hx-train','hx-bus']:
                     shutil.copy(source/(name+'.json'),'.')
+                if (source/'hx-surfaces.json').exists():shutil.copy(source/'hx-surfaces.json','.')
                 shutil.copy(source/'测试用地图/测试用地图3.osm','.')
             build()
             if len(sys.argv)==1: publish(Path('huaxia'))
