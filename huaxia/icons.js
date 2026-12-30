@@ -1,7 +1,7 @@
 function stationIcon(g,x,y,mode,size,road=false){
  if(mode==='bus'||mode==='ferry')return poiIcon(g,x,y,size,poiStyles[mode]);
  g.save();g.translate(x,y);g.scale(size/24,size/24);
- const ink=road?poiStyles.bus[1]:'#616c7a';
+ const ink='#1678ed';
  g.fillStyle=ink;g.strokeStyle='#f5f7fa';g.lineWidth=1.5;
  function rect(a,b,w,h,r){g.beginPath();g.roundRect(a,b,w,h,r);g.fill()}
  g.beginPath();g.arc(0,0,road?11.5:11,0,2*Math.PI);g.fill();if(!road)g.stroke();
@@ -48,13 +48,13 @@ const poiStyles={
  park:[14,'#3c9d72','#83dbac','#217b51','M8 20v-5m0 1C2 17 2 11 5 10 4 6 11 5 11 10c4 2 2 6-3 6Zm6-10 2-3 5 8h-2l3 5h-7m1 0v4'],
  school:[14.5,'#6c82a0','#c1d7f1','#46627c','M2 9l10-5 10 5-10 5L2 9Zm4 3v4q6 6 12 0v-4m3-2v5'],
  sight:[14.5,'#ac8656','#f7cd9d','#895c2e','M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3L7.5 14 3 9.6l6.2-.9Z'],
- ferry:[14.5,'#687381','#d5dfec','#485563','M6 10V6h12v4M12 6V3M4 15l-1-3 9-3 9 3-1 3M3 19q2 2 5 0t5 0 5 0h2'],
+ ferry:[14.5,'#1678ed','#d5dfec','#485563','M6 10V6h12v4M12 6V3M4 15l-1-3 9-3 9 3-1 3M3 19q2 2 5 0t5 0 5 0h2'],
  hotel:[15,'#9263ad','#e0bafa','#794d91','M3 20v-7q0-2 2-2h14q2 0 2 2v7M3 17h18M5 11V6q0-1 2-1h10q2 0 2 1v5m-7-6v6'],
  theatre:[15,'#ae6c98','#f4b4d9','#904875','M3 6h18v12H3ZM7 6v12M17 6v12M3 10h4m10 0h4M3 14h4m10 0h4'],
  library:[15,'#a78a58','#f2d39a','#876428','M12 7Q8 4 3 5v13q5-1 9 2 4-3 9-2V5q-5-1-9 2v13'],
  sport:[15.5,'#349a9a','#8bdcda','#247677','M3 10v4m3-7v10m3-8v6m0-3h6m0-3v6m3-8v10m3-7v4'],
  fuel:[15.5,'#6c7789','#c3d2e7','#4d5b6e','M3 20h12M5 20V5q0-1 1-1h6q1 0 1 1v15M5 10h8m0 2h2q2 0 2 2v2q0 4 3 2V9l-4-4'],
- bus:[15.5,'#687381','#d5dfec','#485563','M5 16V7Q5 4 8 4h8q3 0 3 3v9q0 2-2 2H7q-2 0-2-2ZM5 11h14m-12 7v2m10-2v2M8 15h.3m7.4 0h.3M3 9v2m18-2v2'],
+ bus:[15.5,'#1678ed','#d5dfec','#485563','M5 16V7Q5 4 8 4h8q3 0 3 3v9q0 2-2 2H7q-2 0-2-2ZM5 11h14m-12 7v2m10-2v2M8 15h.3m7.4 0h.3M3 9v2m18-2v2'],
  food:[16,'#e58b36','#ffb574','#af591e','M4 4v6q0 2 3 2t3-2V4M7 4v16M19 20V4q-5 1-5 9h5'],
  coffee:[16,'#ad794e','#f4be8a','#89532f','M4 9h12v7q0 4-4 4H8q-4 0-4-4ZM16 10h2q6 3 0 6h-2M6 4v2m4-2v2m4-2v2'],
  shop:[16,'#9b62bd','#ddb0fa','#824fa5','M4 10q0-2 2-2h12q2 0 2 2v8q0 2-2 2H6q-2 0-2-2ZM8 8a4 4 0 0 1 8 0'],
@@ -78,21 +78,69 @@ function poiIcon(g,x,y,size,style){
 function stationZoom(latE6){
  return Math.log2(40075016.686*Math.cos(latE6*Math.PI/180e6)*108/(512*150))
 }
+const logoImages=new Map();
+function drawLogo(g,key,x,y,size,rail){
+ if(!key)return false;
+ let image=logoImages.get(key);
+ if(!image){
+  image=new Image(64,64);logoImages.set(key,image);
+  image.onload=labels;
+  image.src='logos/'+encodeURIComponent(key)+'.svg?v=m11'
+ }
+ if(!image.complete||!image.naturalWidth)return false;
+ const r=size/2;
+ g.save();g.translate(x,y);g.beginPath();
+ if(rail)g.roundRect(-r,-r,size,size,r*.46);
+ else g.arc(0,0,r,0,Math.PI*2);
+ g.fillStyle='#fff';g.fill();
+ g.strokeStyle=theme==='dark'?'#111e33':'#fff';g.lineWidth=rail?3.6:3;g.stroke();
+ g.clip();g.drawImage(image,-r,-r,size,size);
+ g.restore();return true
+}
+function groupDot(g,x,y){
+ g.save();g.fillStyle='#fff';g.strokeStyle='#152439';g.lineWidth=1.8;
+ g.beginPath();g.arc(x,y,3.6,0,2*Math.PI);g.fill();g.stroke();g.restore()
+}
+
+
 function drawPlaceIcon(g,s){
+ if(s.stop?.members)return groupDot(g,s.x,s.y);
+ if(drawLogo(g,s.logo,s.x,s.y,s.size,!!s.mode&&s.mode!=='bus'&&s.mode!=='ferry'))return;
  if(s.mode)stationIcon(g,s.x,s.y,s.mode,s.size,true);
  else poiIcon(g,s.x,s.y,s.size,s.style)
 }
 function poiRenderer(network){
- const rows=(network.pois||[]).map(([kind,a,b,name])=>{
+ const brands=(network.branded||[]).map(([id,a,b,name,logo])=>({key:'brand/'+id,a,b,name,logo,style:poiStyles.office,min:15.5}));
+ // Suppress duplicate vector-tile pins for stops already in the packet.
+ const byName=new Map();
+ for(const stop of network.stops){
+  if(stop.mode!=='bus'&&stop.mode!=='ferry')continue;
+  const key=stop.mode+'/'+stop.name;
+  if(!byName.has(key))byName.set(key,[]);
+  byName.get(key).push(stop)
+ }
+ const rows=(network.pois||[]).filter(([kind,a,b,name])=>{
+  if(kind==='bus'||kind==='ferry'){
+   if(!name?.trim()||byName.get(kind+'/'+name)?.some(s=>Math.hypot(s.p[0]-a,s.p[1]-b)<300))return false
+  }
+  return !brands.some(p=>p.name===name&&Math.hypot(p.a-a,p.b-b)<300)
+ }).map(([kind,a,b,name])=>{
   const style=poiStyles[kind],min=style[0]+(!name&&kind!=='bus'?1:0);
   return {kind,a,b,name,style,min}
  }).sort((a,b)=>a.min-b.min||Number(!a.name)-Number(!b.name));
  // Road markers share the POI grid and the rail detail scale.
- const markers=[];
+ const markers=brands.slice();
  for(const stop of network.stops){
   const [a,b]=stop.p,mode=stop.mode;
   if(!transitMode||mode==='bus'||mode==='ferry')
-   markers.push({a,b,stop,name:stop.name,mode,style:poiStyles[mode]||poiStyles.bus,min:mode==='bus'?15.5:stationZoom(b)})
+   markers.push({a,b,stop,name:stop.name,mode,style:poiStyles[mode]||poiStyles.bus,min:mode==='bus'?15.5:mode==='ferry'?14.5:Math.min(splitZoom,stationZoom(b))})
+ }
+ const merged=new Set();
+ for(const stop of network.groups||[]){
+  if(!stop.members||transitMode&&!['bus','ferry'].includes(stop.mode))continue;
+  for(const s of stop.members)merged.add(s);
+  const [a,b]=stop.p;
+  markers.push({a,b,stop,name:stop.name,mode:stop.mode,style:poiStyles[stop.mode]||poiStyles.bus,min:stop.mode==='bus'?15.5:14})
  }
  const byZoom=(a,b)=>a.min-b.min||Number(!!b.stop)-Number(!!a.stop)||Number(!a.name)-Number(!b.name);
  const all=markers.length?markers.concat(rows).sort(byZoom):rows;
@@ -113,9 +161,10 @@ function poiRenderer(network){
   g.strokeStyle=dark?'#1c2a40':'#fffefa';g.lineWidth=3;g.lineJoin='round';
   for(const p of all){
    if(p.min>z)break;
+   if(z<splitZoom?merged.has(p.stop):p.stop?.members)continue;
    if(p.a<l||p.a>r||p.b<b||p.b>t)continue;
    const x=X(p.a,p.b),y=Y(p.a,p.b);
-   if(x<half||x>w-half||y<half||y>h-half||nearby(x,y))continue;
+   if(x<half||x>w-half||y<half||y>h-half||(!p.mode&&!p.logo&&nearby(x,y)))continue;
    if(boxes.some(([u,v,k])=>Math.abs(v-y)<half+13&&Math.abs(u-x)<half+k+3))continue;
    const pin={x,y,p};
    cells.set(Math.floor(x/spacing)*10000+Math.floor(y/spacing),pin);
@@ -123,11 +172,11 @@ function poiRenderer(network){
    if(p.kind==='bus'||p.kind==='ferry')p.stop??={p:[p.a,p.b],mode:p.kind,name:p.name};
    p.key??='poi/'+(p.stop?.id||p.kind+'/'+Math.round(p.a)+'/'+Math.round(p.b));
    const s=placeSymbol(p.key,drawPlaceIcon,p.a/1e6,p.b/1e6,x,y);
-   s.mode=p.mode;s.style=p.style;s.size=p.mode?Math.min(18,size):size;
+   s.logo=p.logo||p.stop?.logo;s.mode=p.mode;s.style=p.style;s.size=p.mode?Math.min(18,size):size;
    s.stop=p.stop;s.hitWidth=s.hitHeight=Math.max(16,half)
   }
   for(const {x,y,p} of pins){
-   if(!p.name||seen.has(p.name))continue;
+   if(!p.name||!p.mode&&seen.has(p.name))continue;
    const k=g.measureText(p.name).width/2+3;
    if(k>Math.min(w/2,120))continue;
    const off=k+half+3;

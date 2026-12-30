@@ -10,6 +10,11 @@ function closeStation(){
  $('stationCard').hidden=true
 }
 function showStation(stop){
+ if(stop.members){
+  closeStation();
+  map.easeTo({center:stop.p.map(v=>v/1e6),zoom:Math.max(splitZoom+.3,map.getZoom()+.5),duration:motionPreference.matches?0:350});
+  return
+ }
  closeStation();showMenu(false);
  $('stationCard').hidden=false;
  $('stationName').textContent=stop.name||stop.ref||'未命名站点';

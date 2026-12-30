@@ -36,18 +36,44 @@ function packetWindow(){
  const z=map.getZoom(),need=transitMode&&z>=3;
  if(!need&&z<14)return [];
  if(z<9)return ['overview'];
- const b=map.getBounds(),files=[];
+ const b=map.getBounds(),files=[],logos=[];
  for(let x=Math.floor(2*b.getWest());x<=Math.floor(2*b.getEast());x++)
  for(let y=Math.floor(2*b.getSouth());y<=Math.floor(2*b.getNorth());y++){
   const k=x+'_'+y,groups=cellIndex?.[k];
+  if(z>=14&&logoCells.has(k))logos.push('l-'+k);
   if(!groups)continue;
   if(need&&groups.includes('r'))files.push('r-'+k);
   if(z>=(need?11.5:14)&&groups.includes('s'))files.push('s-'+k);
   if(z>=16.5&&groups.includes('e'))files.push('e-'+k);
   if(z>=14&&groups.includes('a'))files.push('a-'+k)
  }
- return files
+ return files.concat(logos)
 }
+// Build once per packet update, before viewport clipping. Cap the diameter
+// so a chain of similarly named stops cannot absorb another interchange.
+const splitZoom=15.75;
+function stationGroups(stops){
+ const buckets=new Map(),out=[];
+ for(const stop of stops){
+  const key=stop.mode+'/'+stop.name;
+  let list=buckets.get(key);
+  if(!list)buckets.set(key,list=[]);
+  const [x,y]=stop.p,cos=Math.cos(y*Math.PI/180e6);
+  const group=list.find(a=>a.every(s=>Math.hypot((s.p[0]-x)*cos,s.p[1]-y)<250/0.11132));
+  if(group)group.push(stop);
+  else{const a=[stop];list.push(a);out.push(a)}
+ }
+ return out.map(members=>{
+  if(members.length===1)return members[0];
+  const {name,mode}=members[0],p=[0,0];
+  for(const s of members){p[0]+=s.p[0];p[1]+=s.p[1]}
+  p[0]/=members.length;p[1]/=members.length;
+  return {name,mode,p,members,id:'group-'+members.map(s=>s.id).sort().join('-'),
+   terminals:members.find(s=>s.terminals.length)?.terminals||[]}
+ })
+}
+
+
 function materialize(){
  const routes={},tracks=[],stops=[],exits=[],shapes=[],seen=new Set(),areaIds=new Set(),areas=[];
  for(const [file,obj] of packets){
@@ -60,13 +86,15 @@ function materialize(){
    }
    continue
   }
+  if(file.startsWith('l-'))continue;
   const [rows,styles]=obj;
   for(const i in styles){
    const [mode,color,ref]=styles[i];routes[i]={mode,color,ref}
   }
   if(file.startsWith('s-')){
    for(const [id,x,y,name,mode,ref,ids,terminals] of rows)
-    stops.push({id,p:[x,y],name,mode,ref,routes:ids,terminals,cell:file.slice(2)});
+    if(name?.trim())stops.push({id,p:[x,y],name:name.trim(),mode,ref,routes:ids,terminals,cell:file.slice(2),
+     logo:packets.get('l-'+file.slice(2))?.[0][id]});
   }else for(const [id,p,ids] of rows){
    if(seen.has(id))continue;
    seen.add(id);
@@ -83,7 +111,9 @@ function materialize(){
   }
  }
  stops.sort((a,b)=>Number(a.mode==='tram')-Number(b.mode==='tram')||b.routes.length-a.routes.length);
- network={tracks,stops,routes,exits};
+ const branded=[];
+ for(const [file,obj] of packets)if(file.startsWith('l-'))branded.push(...obj[1]);
+ network={tracks,stops,groups:stationGroups(stops),routes,exits,branded};
  const key=areas.join('/');
  if(key!==shapesKey){
   shapesKey=key;
@@ -131,13 +161,15 @@ async function loadWindow(force){
    let ctrl=dataRequests.get(file);
    if(!ctrl){
     ctrl=new AbortController();
-    ctrl.job=data('transit/'+file,ctrl.signal);
+    ctrl.job=file.startsWith('l-')?
+      readBytes('logos/'+file.slice(2)+'.json?v='+dataVersion,ctrl.signal,b=>JSON.parse(new TextDecoder().decode(b))):
+      data('transit/'+file,ctrl.signal);
     dataRequests.set(file,ctrl)
    }
    try{
     const payload=await ctrl.job;
     if(epoch===packetEpoch)packets.set(file,payload)
-   }catch(e){if(!ctrl.signal.aborted)failed=true}
+   }catch(e){if(!ctrl.signal.aborted&&!file.startsWith('l-'))failed=true}
    finally{if(dataRequests.get(file)===ctrl)dataRequests.delete(file)}
    if(epoch===packetEpoch){
     clearTimeout(packetTimerPaint);packetTimerPaint=setTimeout(materialize,30)

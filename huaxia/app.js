@@ -6,7 +6,7 @@ function notify(text,ms=2200){
  if(ms)toast=setTimeout(()=>$('notice').hidden=true,ms)
 }
 function rebuild(){
- paintPois=poiRenderer({pois:poiRows,stops:network.stops})
+ paintPois=poiRenderer({pois:poiRows,stops:network.stops,groups:network.groups,branded:network.branded})
 }
 // Layout and animation share the label canvas. Only accepted symbols and
 // the short-lived exits are retained. No per-feature timers or bitmaps.
@@ -188,7 +188,7 @@ function paintLabels(){
  const X=(x,y)=>project(x,y).x,Y=(x,y)=>project(x,y).y;
  if(transitMode&&z>=3){
   const tracks=network.tracks.filter(q=>q.box[0]<=r&&q.box[2]>=l&&q.box[1]<=t&&q.box[3]>=b);
-  const stops=z<11.5?[]:network.stops.filter(({mode,p:[x,y]})=>mode!=='bus'&&mode!=='ferry'&&x>=l&&x<=r&&y>=b&&y<=t);
+  const stops=z<11.5?[]:(z<splitZoom&&network.groups||network.stops).filter(({mode,p:[x,y]})=>mode!=='bus'&&mode!=='ferry'&&x>=l&&x<=r&&y>=b&&y<=t);
   c.save();drawTransit(c,{...network,tracks,stops},X,Y,w,h,z,dark,boxes,seen);c.restore()
  }
  if(z>=16.5&&network.exits?.length)placeExits(c,network.exits,X,Y,w,h,z,boxes);

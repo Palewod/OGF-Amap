@@ -9,7 +9,7 @@ function routeWidth(z,tram,count){
 // A stop can be a terminus for one service and an intermediate stop for another.
 function stopTier(stop,z){
  const tram=stop.mode==='tram';
- if(z>=((tram||stop.mode==='light_rail')?15:(stop.iconZoom??=stationZoom(stop.p[1]))))return 3;
+ if(z>=((tram||stop.mode==='light_rail')?15:(stop.iconZoom??=Math.min(splitZoom,stationZoom(stop.p[1])))))return 3;
  if(z>=(tram?14.5:13))return 2;
  if(z>=(tram?13:11.5)&&stop.terminals.length)return 1;
  return 0
@@ -88,7 +88,7 @@ function drawRailMarker(g,s){
  if(s.small){
   g.fillStyle='#f8fafc';g.strokeStyle='#172335';g.lineWidth=1.8;
   g.beginPath();g.arc(0,0,s.tram?2.9:3.6,0,Math.PI*2);g.fill();g.stroke()
- }else stationIcon(g,0,0,s.stop.mode,s.tram?15:17);
+ }else if(!drawLogo(g,s.stop.logo,0,0,17,true))stationIcon(g,0,0,s.stop.mode,s.tram?15:17);
  g.restore()
 }
 function drawRailName(g,s){
@@ -111,7 +111,7 @@ function routeAnchors(out,points,track,services,routes,w,h,dark){
    if(a<24||a>w-24||b<18||b>h-18)continue;
    for(const id of services){
     const line=routes[id],ref=line.ref?.trim();
-    if(!ref||ref.length>8)continue;
+    if(line.mode==='train'||line.mode==='railway'||!ref||ref.length>8)continue;
     out.push({x:a,y:b,ref,color:line.color,key:'line/'+track.id+'/'+id+'/'+j+'/'+k,
      score:Math.hypot(a-w/2,b-h/2)-Math.min(len,80)*.3,dark})
    }
@@ -232,7 +232,7 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
  const labels=[];
  for(const stop of pins){
   const tier=stopTier(stop,z);if(!tier)continue;
-  const small=tier<3;
+  const small=!!stop.members||tier<3;
   const px=X(...stop.p)/factor,py=Y(...stop.p)/factor,tram=stop.mode==='tram';
   if(px<0||px>w||py<0||py>h)continue;
   let x=px,y=py;
@@ -253,11 +253,11 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
  }
  for(const {x,y,stop,tram,small,key,px,py} of labels){
   const name=stop.name;
-  if(!name||small&&seen.has(name))continue;
+  if(!name)continue;
   g.font=(tram?'600 10.5':small?'600 11.5':'600 12')+'px '+mapTypeface(network.tokyo);
   const half=g.measureText(name).width/2+5;
   const gap=small?7:11,off=small?13:17;
-  for(const [u,v] of [[x,y+off],[x+gap+half,y],[x-gap-half,y],[x,y-off]]){
+  for(const [u,v] of [[x+gap+half,y],[x-gap-half,y],[x,y+off],[x,y-off]]){
    const side=u===x?0:u>x?1:-1;
    if(u-half<0||u+half>w||v<10||v>h-10||boxes.some(([a,b,c])=>Math.abs(a-u)<c+half&&Math.abs(b-v)<21))continue;
    if(labels.some(o=>o.stop!==stop&&Math.abs(o.x-u)<half+(o.small?4:10)&&Math.abs(o.y-v)<14))continue;

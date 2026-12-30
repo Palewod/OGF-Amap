@@ -10,9 +10,10 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
  await p.goto((process.argv[2]||'https://test.local/index.html')+'?layer=transit#15.1/9.6444/155.83202');
  const dir='../archive/screenshots/land7';if(process.env.PREVIEW)fs.mkdirSync(dir,{recursive:true});
  const capture=async name=>{if(process.env.PREVIEW){await p.waitForTimeout(450);await p.screenshot({path:dir+'/'+name+'.png',scale:'css'})}};
- await p.waitForFunction(()=>typeof placedLabels!=='undefined'&&placedLabels.some(s=>s.ref==='JE'));
- const count=await p.evaluate(()=>placedLabels.filter(s=>s.ref==='JE').length);
- console.log('JE',count);assert(count<3);await capture('je');
+ await p.waitForFunction(()=>typeof network!=='undefined'&&network.tracks.length&&Object.values(network.routes).some(r=>r.ref==='JE'));
+ await p.waitForTimeout(400);
+ assert(await p.evaluate(()=>!placedLabels.some(s=>s.draw===drawRouteBadge&&s.ref==='JE')));
+ await capture('je');
  for(const [k,x,y,z] of [['runway',141.144,24.498,13.9],['track',142.0065,24.1809,16.5],['pitch',142.72245,25.02331,17],['scrub',161.8721,25.76619,17],['orchard',161.9636,25.8798,16]]){
   await p.evaluate(([x,y,z])=>map.jumpTo({center:[x,y],zoom:z}),[x,y,z]);
   const layers=await p.evaluate(k=>map.getStyle().layers.filter(l=>l.id.startsWith('ogf-'+k)).map(l=>l.id),k);
