@@ -131,6 +131,25 @@ function routeAnchors(out,points,track,services,routes,w,h,dark){
   }
  }
 }
+// Center the visible ink, independent of the platform font's line box.
+const badgeMetrics=new Map();
+function measureBadge(g,ref){
+ const key=g.font+'|'+ref;
+ let m=badgeMetrics.get(key);
+ if(m)return m;
+ const t=g.measureText(ref);
+ const w=t.actualBoundingBoxLeft+t.actualBoundingBoxRight;
+ m={width:Math.max(t.width,w||0),
+    dx:(t.actualBoundingBoxLeft-t.actualBoundingBoxRight)/2||0,
+    dy:(t.actualBoundingBoxAscent-t.actualBoundingBoxDescent)/2||0};
+ if(badgeMetrics.size>=256)badgeMetrics.clear();
+ badgeMetrics.set(key,m);
+ return m
+}
+function badgeText(g,s,x,y){
+ g.font=s.font;g.textAlign='center';g.textBaseline='middle';
+ g.fillText(s.ref,x+s.metrics.dx,y+s.metrics.dy)
+}
 function placeRouteBadges(g,candidates,boxes){
  const used=[];
  g.font='700 10px '+mapTypeface(false);
@@ -138,37 +157,42 @@ function placeRouteBadges(g,candidates,boxes){
  for(const p of candidates){
   const {x,y,ref,color}=p;
   if(used.some(q=>Math.hypot(q.x-x,q.y-y)<(q.ref===ref&&q.color===color?525:125)))continue;
-  const half=Math.max(8,g.measureText(ref).width/2+4);
+  const metrics=measureBadge(g,ref),half=Math.max(8,metrics.width/2+4);
   if(x-half<4||x+half>innerWidth-4||boxes.some(([u,v,r])=>Math.abs(x-u)<r+half+5&&Math.abs(y-v)<23))continue;
   const pos=map.unproject([x,y]);
   const s=placeSymbol(p.key,drawRouteBadge,pos.lng,pos.lat,x,y);
-  s.half=half;s.ref=ref;s.ink=routeInk(color,p.dark);s.font=g.font;s.dark=p.dark;
+  s.half=half;s.metrics=metrics;s.ref=ref;s.ink=routeInk(color,p.dark);s.font=g.font;s.dark=p.dark;
   boxes.push([x,y,half+3]);used.push(p)
  }
 }
 function drawRouteBadge(g,s){
  g.save();g.beginPath();g.roundRect(s.x-s.half,s.y-7.5,s.half*2,15,4.5);
  g.fillStyle=s.ink.color;g.fill();g.lineWidth=1.5;g.strokeStyle=s.dark?'#101927':'#fff';g.stroke();
- g.font=s.font;g.fillStyle=s.ink.text;g.fillText(s.ref,s.x,s.y+.6);g.restore()
+ g.fillStyle=s.ink.text;badgeText(g,s,s.x,s.y);g.restore()
 }
-function placeExits(rows,X,Y,w,h,z,boxes){
+function placeExits(g,rows,X,Y,w,h,z,boxes){
  const size=Math.min(16,12+(z-16.5)*1.5);
+ const height=Math.max(10,Math.min(14,Math.round(iconSize*.75+(z-17)*.7)));
+ g.font='700 '+Math.round(height*.75)+'px '+mapTypeface(false);
  for(const [id,a,b,ref] of rows){
-  const x=X(a,b),y=Y(a,b),r=(size+Math.min(6,Math.max(0,ref.length-1)*3))/2;
+  const x=X(a,b),y=Y(a,b),r=(ref?height:size)/2;
   if(x<r||y<r||x>w-r||y>h-r)continue;
-  if(boxes.some(([u,v,k])=>Math.abs(x-u)<r+k+2&&Math.abs(y-v)<r+9))continue;
+  const metrics=ref?measureBadge(g,ref):null;
+  const half=ref?Math.max(r,Math.ceil(metrics.width/2+2.5)):r;
+  if(x<half||x>w-half||boxes.some(([u,v,k])=>Math.abs(x-u)<half+k+2&&Math.abs(y-v)<r+9))continue;
   const s=placeSymbol('exit/'+id,drawExit,a/1e6,b/1e6,x,y);
-  s.r=r;s.ref=ref;boxes.push([x,y,r+1])
+  s.r=r;s.half=half;s.ref=ref;s.metrics=metrics;s.font=g.font;boxes.push([x,y,half+1])
  }
 }
 function drawExit(g,s){
  g.save();g.translate(s.x,s.y);
- g.beginPath();g.arc(0,0,s.r,0,Math.PI*2);
+ g.beginPath();
+ if(s.ref)g.roundRect(-s.half,-s.r,s.half*2,s.r*2,s.r*.55);
+ else g.arc(0,0,s.r,0,Math.PI*2);
  g.fillStyle='#f5a466';g.fill();g.lineWidth=1.2;g.strokeStyle=theme==='dark'?'#212839':'#fff';g.stroke();
  g.strokeStyle=g.fillStyle='#352b2c';
  if(s.ref){
-  g.font='700 '+Math.min(11,s.r*1.46)+'px '+mapTypeface(false);
-  g.fillText(s.ref,0,.45,1.53*s.r)
+  badgeText(g,s,0,0)
  }else{
   const r=s.r*.53;
   g.beginPath();g.moveTo(-r,0);g.lineTo(r,0);g.moveTo(0,-r);g.lineTo(r,0);g.lineTo(0,r);

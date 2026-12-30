@@ -191,7 +191,7 @@ function paintLabels(){
   const stops=z<11.5?[]:network.stops.filter(({mode,p:[x,y]})=>mode!=='bus'&&mode!=='ferry'&&x>=l&&x<=r&&y>=b&&y<=t);
   c.save();drawTransit(c,{...network,tracks,stops},X,Y,w,h,z,dark,boxes,seen);c.restore()
  }
- if(z>=16.5&&network.exits?.length)placeExits(network.exits,X,Y,w,h,z,boxes);
+ if(z>=16.5&&network.exits?.length)placeExits(c,network.exits,X,Y,w,h,z,boxes);
  if(railFrame?.badges)placeRouteBadges(c,railFrame.badges,boxes);
  paintPois(c,X,Y,w,h,z,dark,boxes,seen,l,r,b,t,!transitMode);
  // City collision decisions are stable for a settled camera. Reproject
