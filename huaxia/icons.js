@@ -161,6 +161,7 @@ function poiRenderer(network){
   byBrand.get(pin.name).push(pin)
  }
  const rows=(network.pois||[]).filter(([kind,a,b,name])=>{
+  if(kind==='park'&&!name?.trim())return false;
   if(kind==='bus'||kind==='ferry'){
    if(!name?.trim()||byName.get(kind+'/'+name)?.some(s=>Math.hypot(s.p[0]-a,s.p[1]-b)<300))return false
   }
