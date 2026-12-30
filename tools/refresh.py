@@ -4,7 +4,7 @@ import gzip, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 import xml.etree.ElementTree as ET
 from urllib.parse import urlencode
 from partition import partition
-import logos, facilities, hall_ids
+import logos, facilities
 
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
@@ -103,7 +103,6 @@ def publish(out):
                 relations.append(e)
         relations.extend(read('hx-rail-operators.json')['elements'])
         files.update(facilities.build(read('hx-facilities.json')['elements']))
-        halls=hall_ids.match(files,(out/"hx-detail.pmtiles").read_bytes())
         files.update(logos.build_logos((e for name in ('hx-sites','hx-station','hx-logos') for e in read(name+'.json')['elements']),relations))
     version=hashlib.sha256(b''.join(files[k] for k in sorted(files))).hexdigest()[:16]
     for name,data in files.items():
@@ -120,8 +119,6 @@ def publish(out):
                 require(n==1,'missing logo manifest')
                 s,n=re.subn(r'const facilityCells=new Set\(\[[^\]]*\]\)',facilities.manifest(files),s)
                 require(n==1,'missing facility manifest')
-                s,n=re.subn(r'const detailHalls=\{[^}]*\}',hall_ids.manifest(halls),s)
-                require(n==1,'missing station building manifest')
         s,n=re.subn(r"(\.bin\?v=|const dataVersion='|app\.js\?v=)[\w-]+",lambda m:m[1]+version,s)
         require(n==(1 if p.suffix=='.js' else 2),'missing cache key')
         p.write_text(s,'utf8')

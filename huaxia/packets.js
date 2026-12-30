@@ -122,24 +122,20 @@ function materialize(){
  const key=areas.join('/');
  if(key!==shapesKey){
   shapesKey=key;
-  stationBuildingIds=[];
   for(const file of areas){
    if(!file.startsWith('f-'))continue;
-   for(const [id,kind,height,base,rings] of packets.get(file)){
-    if(areaIds.has(id))continue;
+   for(const [id,kind,,,rings] of packets.get(file)){
+    if((kind!=='line'&&kind!=='platform')||areaIds.has(id))continue;
     areaIds.add(id);
-    if(kind==='hall'&&id[0]==='w')stationBuildingIds.push(10*parseInt(id.slice(1),10));
-    if(kind==='hall'&&detailHalls[id])continue;
     const parts=rings.map(r=>{
      const points=[];
      for(let i=0;i<r.length;i+=2)points.push([r[i]/1e6,r[i+1]/1e6]);
      return points
     });
     const geometry=kind==='line'?{type:'LineString',coordinates:parts[0]}:{type:'Polygon',coordinates:parts};
-    shapes.push({type:'Feature',properties:{kind,height,base},geometry})
+    shapes.push({type:'Feature',properties:{kind},geometry})
    }
   }
-  scheduleBuildingFilter();
   const geo={type:'FeatureCollection',features:shapes};
   const src=map.getSource('station-shapes');
   if(src)src.setData(geo);
@@ -151,14 +147,11 @@ function materialize(){
     const id='hx-station-'+kind,prop=type+'-color';
     palette[id]=day;
     map.addLayer({id,type,source:'station-shapes',minzoom:14,filter:['==',['get','kind'],kind],
-     paint:{...paint,[prop]:theme==='dark'?night:day}},kind==='hall'?'hx-buildings':'hx-stations');
+     paint:{...paint,[prop]:theme==='dark'?night:day}},'hx-stations');
     paints.push([id,prop,night])
    }
    facility('platform','fill','#8483aa','#c7c3dc',{'fill-opacity':.93});
    facility('line','line','#8483aa','#c7c3dc',{'line-width':['interpolate',['exponential',2],['zoom'],14,1,17,6,20,48]});
-   facility('hall','fill-extrusion','#77799f','#c5c2da',{
-    'fill-extrusion-height':['get','height'],'fill-extrusion-base':['get','base'],
-    'fill-extrusion-vertical-gradient':false})
   }
  }
  rebuild();labels()
@@ -197,7 +190,7 @@ async function loadWindow(force){
    if(!ctrl){
     ctrl=new AbortController();
     ctrl.job=file.startsWith('l-')||file.startsWith('f-')?
-      readBytes((file.startsWith('l-')?'logos/':'facilities/')+file.slice(2)+'.json?v='+dataVersion+'-12',ctrl.signal,b=>JSON.parse(new TextDecoder().decode(b))):
+      readBytes((file.startsWith('l-')?'logos/':'facilities/')+file.slice(2)+'.json?v='+dataVersion+'-14',ctrl.signal,b=>JSON.parse(new TextDecoder().decode(b))):
       data('transit/'+file,ctrl.signal);
     dataRequests.set(file,ctrl)
    }

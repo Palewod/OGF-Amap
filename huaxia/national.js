@@ -104,11 +104,6 @@ function nationalRoads(){
 function buildingPaint(){
  return {'fill-extrusion-color':'#2b3a54','fill-extrusion-vertical-gradient':false}
 }
-// Style the existing detailed mesh, including tile fragments and courtyards.
-function detailColor(day){
- const ids=Object.values(detailHalls).flat(),base=day?'#d5d4d4':'#2b3a54';
- return ids.length?['case',['in',['id'],['literal',ids]],day?'#c5c2da':'#77799f',base]:base
-}
 function nationalBuildings(){
  nationalColors['hx-buildings']='#d5d4d4';
  return {id:'hx-buildings',type:'fill-extrusion',source:nation,'source-layer':'building',minzoom:14,
@@ -119,14 +114,11 @@ function nationalBuildings(){
 
 // Match footprints, not camera position, so one view can span both sources.
 // The two tile sets use different IDs and slightly different quantization.
-// OGF Vector encodes way IDs as 10 * OGF ID. Keep the tagged station
-// extrusion instead of rendering a second, often taller, default roof.
-let stationBuildingIds=[],scheduleBuildingFilter=()=>{};
 function preferDetailedBuildings(map){
  let pending,last='';
  function update(){
   if(!map.getLayer('hx-buildings')||map.isMoving()||map.getZoom()<14)return;
-  const bins=new Map(),hidden=new Set(stationBuildingIds);
+  const bins=new Map(),hidden=new Set();
   function center(f){
    const g=f.geometry,ring=g.type==='Polygon'?g.coordinates[0]:g.coordinates[0][0];
    let l=Infinity,b=Infinity,r=-Infinity,t=-Infinity;
@@ -157,7 +149,6 @@ function preferDetailedBuildings(map){
   if(map.getZoom()<14||map.isMoving())return;
   clearTimeout(pending);pending=setTimeout(update,100)
  }
- scheduleBuildingFilter=schedule;
  map.on('moveend',schedule);
  map.on('moveend',()=>{if(map.getZoom()<14&&last){map.setFilter('hx-buildings',null);last=''}});
  map.on('sourcedata',e=>{if(e.sourceId===nation||e.sourceId==='openmaptiles')schedule()})

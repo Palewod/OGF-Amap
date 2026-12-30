@@ -15,10 +15,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  await snap('dual');
  assert.deepEqual(await p.evaluate(()=>placedLabels.find(s=>s.stop?.icons&&s.draw===drawRailMarker).stop.icons),['jinsha','@train']);
  await p.evaluate(()=>map.jumpTo({center:[156.08079,9.64626],zoom:16.6,pitch:39}));
- await p.waitForFunction(()=>map.getLayer('hx-station-hall')&&map.queryRenderedFeatures({layers:['hx-station-hall']}).length>0);
+ await p.waitForFunction(()=>map.getLayer('hx-station-platform')&&map.queryRenderedFeatures({layers:['hx-station-platform']}).length>0);
  await snap('hall');
  assert(await p.evaluate(()=>map.queryRenderedFeatures({layers:['hx-station-platform']}).length>0));
- assert(await p.evaluate(()=>!map.queryRenderedFeatures([201,357],{layers:['hx-buildings']}).some(f=>stationBuildingIds.includes(f.id))));
+ assert(await p.evaluate(()=>!map.getLayer('hx-station-hall')));
  console.log('operator group and station layers passed');
  await p.tap('#themes');await snap('bright');
  await p.evaluate(()=>{changeLayer(false);map.jumpTo({center:[155.916373,9.485555],zoom:19.2,pitch:0})});
