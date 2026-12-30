@@ -26,7 +26,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   const result=await p.evaluate(()=>({light:map.getLight().intensity,colors:['hx-buildings','building-3d'].map(id=>map.getPaintProperty(id,'fill-extrusion-color')),streets:placedLabels.filter(s=>s.draw===drawStreetText&&s.name).length,arrows:placedLabels.filter(s=>s.draw===drawStreetText&&!s.name).length,loaded:!document.getElementById('mapLoading')}));
   console.log(theme,result);
   assert(result.loaded&&result.streets&&result.arrows);
-  assert.equal(result.colors[0],result.colors[1]);
+  assert.equal(result.colors[0],result.colors[1].at(-1));
   assert.equal(result.colors[0],theme==='dark'?'#2b3a54':'#d5d4d4')
  }
  assert.deepEqual(errors,[])

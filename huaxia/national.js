@@ -104,6 +104,11 @@ function nationalRoads(){
 function buildingPaint(){
  return {'fill-extrusion-color':'#2b3a54','fill-extrusion-vertical-gradient':false}
 }
+// Style the existing detailed mesh, including tile fragments and courtyards.
+function detailColor(day){
+ const ids=Object.values(detailHalls).flat(),base=day?'#d5d4d4':'#2b3a54';
+ return ids.length?['case',['in',['id'],['literal',ids]],day?'#c5c2da':'#77799f',base]:base
+}
 function nationalBuildings(){
  nationalColors['hx-buildings']='#d5d4d4';
  return {id:'hx-buildings',type:'fill-extrusion',source:nation,'source-layer':'building',minzoom:14,

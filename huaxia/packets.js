@@ -129,6 +129,7 @@ function materialize(){
     if(areaIds.has(id))continue;
     areaIds.add(id);
     if(kind==='hall'&&id[0]==='w')stationBuildingIds.push(10*parseInt(id.slice(1),10));
+    if(kind==='hall'&&detailHalls[id])continue;
     const parts=rings.map(r=>{
      const points=[];
      for(let i=0;i<r.length;i+=2)points.push([r[i]/1e6,r[i+1]/1e6]);
@@ -144,19 +145,19 @@ function materialize(){
   if(src)src.setData(geo);
   else if(shapes.length){
    map.addSource('station-shapes',{type:'geojson',data:geo,maxzoom:16});
-   map.addLayer({id:'hx-stations',type:'fill',filter:['!', ['has','kind']],source:'station-shapes',minzoom:14,paint:{'fill-color':theme==='dark'?'#77779d':palette['hx-stations'],'fill-opacity':['interpolate',['linear'],['zoom'],14,0,16,.48]}},'stationArea');
-   paints.push(['hx-stations','fill-color','#77779d']);
+   map.addLayer({id:'hx-stations',type:'fill',filter:['!', ['has','kind']],source:'station-shapes',minzoom:14,paint:{'fill-color':theme==='dark'?'#547fc3':palette['hx-stations'],'fill-opacity':['interpolate',['linear'],['zoom'],14,0,16,.48]}},'stationArea');
+   paints.push(['hx-stations','fill-color','#547fc3']);
    function facility(kind,type,night,day,paint){
     const id='hx-station-'+kind,prop=type+'-color';
     palette[id]=day;
     map.addLayer({id,type,source:'station-shapes',minzoom:14,filter:['==',['get','kind'],kind],
-     paint:{...paint,[prop]:theme==='dark'?night:day}});
+     paint:{...paint,[prop]:theme==='dark'?night:day}},kind==='hall'?'hx-buildings':'hx-stations');
     paints.push([id,prop,night])
    }
    facility('platform','fill','#8483aa','#c7c3dc',{'fill-opacity':.93});
    facility('line','line','#8483aa','#c7c3dc',{'line-width':['interpolate',['exponential',2],['zoom'],14,1,17,6,20,48]});
    facility('hall','fill-extrusion','#77799f','#c5c2da',{
-    'fill-extrusion-height':['+',['get','height'],.25],'fill-extrusion-base':['get','base'],
+    'fill-extrusion-height':['get','height'],'fill-extrusion-base':['get','base'],
     'fill-extrusion-vertical-gradient':false})
   }
  }

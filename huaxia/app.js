@@ -279,7 +279,7 @@ function refresh(cameraOrStyle=true){
  labels()
  },75)
 }
-const palette={'hx-stations':'#cecbe3',...nationalColors,bg:'#e2ecf2',land:'#faf7f1',border:'#9daebb',main:'#edb571',block:'#f7f4ee',park:'#c1e3c6',water:'#a8d5f6',underground:'#bbb6de',stationArea:'#cecbe3',stream:'#92c7ee',path:'#c9c6bc',street:'#fff',avenue:'#fff',major:'#fff9e8',rail:'#918d88','building-3d':'#d5d4d4'};
+const palette={'hx-stations':'#9caee9',...nationalColors,bg:'#e2ecf2',land:'#faf7f1',border:'#9daebb',main:'#edb571',block:'#f7f4ee',park:'#c1e3c6',water:'#a8d5f6',underground:'#bbb6de',stationArea:'#9caee9',stream:'#92c7ee',path:'#c9c6bc',street:'#fff',avenue:'#fff',major:'#fff9e8',rail:'#918d88','building-3d':detailColor(true)};
 const paints=[];
 function registerPaints(){
  for(const layer of map.getStyle().layers){
