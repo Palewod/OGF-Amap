@@ -109,6 +109,8 @@ button,input,header,aside,footer,nav,dialog,#stationCard,a,.maplibregl-ctrl{touc
 #stationServices strong{display:block;white-space:normal;padding:0;font-size:14px}
 #stationServices a{color:inherit;display:inline-block;opacity:.8;padding:8px 10px 8px 0;font-size:13px}
 #stationServices button{background:var(--inner);margin-top:8px}
+#manageLogos{display:flex;align-items:center;justify-content:space-between;color:inherit;font-size:14px;font-weight:600;text-decoration:none;border-top:1px solid var(--rim);margin-top:10px;padding:12px 4px 4px;min-height:36px}
+#manageLogos span{color:#299aff}
 #layerMenu img{touch-action:manipulation}
 #mapLoading{position:fixed;z-index:4;left:50%;top:46%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:12px 16px;border:1px solid var(--rim);border-radius:24px;color:var(--ink);background:var(--glass);box-shadow:0 3px 18px #0002;font-size:13px;white-space:nowrap;pointer-events:none;animation:revealLoader .15s .22s both}
 .progressRing{width:21px;height:21px;border-radius:50%;border:2.5px solid #5c9eda50;border-left-color:#52abff;border-top-color:#52abff;animation:spinLoader .86s linear infinite}
@@ -129,7 +131,7 @@ button,input,header,aside,footer,nav,dialog,#stationCard,a,.maplibregl-ctrl{touc
 <button id="drive"><img alt="" src="drive-thumb.png">公路</button>
 <button id="transit"><img alt="" src="transit-thumb.png">公共交通</button></div>
 <button hidden id="retryTransit" style="width:100%;min-height:44px">重新加载交通数据</button>
-<button id="online">全境</button><label for="iconSize">图标大小<output id="sizeText">16 px</output></label><input type="range" id="iconSize" min="12" max="26" value="16"></section></nav>
+<button id="online">全境</button><label for="iconSize">图标大小<output id="sizeText">16 px</output></label><input type="range" id="iconSize" min="12" max="26" value="16"><a id="manageLogos" href="admin.html" target="_blank" rel="noopener">自定义 Logo <span>↗</span></a></section></nav>
 <div id="mapLoading" role="status" aria-live="polite">
  <span class="progressRing" role="progressbar" aria-label="地图加载进度"></span>
  <span id="loadText">正在加载地图</span>
@@ -153,8 +155,8 @@ function finishStartup(){
 <div id="stationKind"></div><h3 id="stationName"></h3>
 <div id="stationServices" aria-live="polite"></div></section>
 <dialog id="panel"><form><h3></h3><label><span></span><input type="search" autocomplete="off"></label><button class="primary">前往</button> <button type="button" id="share">分享位置</button><button type="button" id="api">返回全境</button><button type="button" id="closeBtn" aria-label="关闭">×</button><div id="results"></div></form></dialog>
-<script src="packets.js?v=m14"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m12"></script>
-<script src="national.js?v=m14"></script><script src="icons.js?v=m12"></script><script src="transit.js?v=m12"></script><script>
+<script src="logo-rules.js?v=m15"></script><script src="custom-marks.js?v=m15"></script><script src="packets.js?v=m15"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m12"></script>
+<script src="national.js?v=m14"></script><script src="icons.js?v=m15"></script><script src="transit.js?v=m12"></script><script>
 const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
 
 const blocks=new Map(),blockSize=131072;

@@ -85,7 +85,10 @@ function drawLogo(g,key,x,y,size,rail){
  if(!image){
   image=new Image(64,64);logoImages.set(key,image);
   image.onload=labels;
-  image.src='logos/'+encodeURIComponent(key)+'.svg?v=m11'
+  image.onerror=()=>{setTimeout(()=>{if(logoImages.get(key)===image)logoImages.delete(key)},30000)};
+  if(logoImages.size>96)logoImages.delete(logoImages.keys().next().value);
+  const src=key.startsWith('user-')?userMarks.src(key):'logos/'+encodeURIComponent(key)+'.svg?v=m11';
+  if(src)image.src=src
  }
  if(!image.complete||!image.naturalWidth)return false;
  const r=size/2;
@@ -133,11 +136,16 @@ function poiRenderer(network){
   if(!byName.has(key))byName.set(key,[]);
   byName.get(key).push(stop)
  }
+ const byBrand=new Map();
+ for(const pin of brands){
+  if(!byBrand.has(pin.name))byBrand.set(pin.name,[]);
+  byBrand.get(pin.name).push(pin)
+ }
  const rows=(network.pois||[]).filter(([kind,a,b,name])=>{
   if(kind==='bus'||kind==='ferry'){
    if(!name?.trim()||byName.get(kind+'/'+name)?.some(s=>Math.hypot(s.p[0]-a,s.p[1]-b)<300))return false
   }
-  return !brands.some(p=>p.name===name&&Math.hypot(p.a-a,p.b-b)<300)
+  return !byBrand.get(name)?.some(p=>Math.hypot(p.a-a,p.b-b)<300)
  }).map(([kind,a,b,name])=>{
   const style=poiStyles[kind],min=style[0]+(!name&&kind!=='bus'?1:0);
   return {kind,a,b,name,style,min}

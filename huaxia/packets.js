@@ -36,12 +36,14 @@ function packetWindow(){
  const z=map.getZoom(),need=transitMode&&z>=3;
  if(!need&&z<14)return [];
  if(z<9)return ['overview'];
+ if(z>=14)userMarks.start();
  const b=map.getBounds(),files=[],logos=[];
  for(let x=Math.floor(2*b.getWest());x<=Math.floor(2*b.getEast());x++)
  for(let y=Math.floor(2*b.getSouth());y<=Math.floor(2*b.getNorth());y++){
   const k=x+'_'+y,groups=cellIndex?.[k];
   if(z>=14&&logoCells.has(k))logos.push('l-'+k);
   if(z>=14&&facilityCells.has(k))logos.push('f-'+k);
+  if(z>=14&&userMarks.byCell.has(k))logos.push(...userMarks.byCell.get(k));
   if(!groups)continue;
   if(need&&groups.includes('r'))files.push('r-'+k);
   if(z>=(need?11.5:14)&&groups.includes('s'))files.push('s-'+k);
@@ -76,6 +78,7 @@ function stationGroups(stops){
 
 
 function materialize(){
+ const custom=userMarks.visible(packets);
  const routes={},tracks=[],stops=[],exits=[],shapes=[],seen=new Set(),areaIds=new Set(),areas=[];
  for(const [file,obj] of packets){
   if(file.startsWith('e-')){for(const row of obj)exits.push(row);continue}
@@ -88,7 +91,7 @@ function materialize(){
    continue
   }
   if(file.startsWith('f-')){areas.push(file);continue}
-  if(file.startsWith('l-'))continue;
+  if(file.startsWith('l-')||file.startsWith('u-'))continue;
   const [rows,styles]=obj;
   for(const i in styles){
    const [mode,color,ref]=styles[i];routes[i]={mode,color,ref}
@@ -96,7 +99,7 @@ function materialize(){
   if(file.startsWith('s-')){
    const marks=packets.get('l-'+file.slice(2))?.[0];
    for(const [id,x,y,name,mode,ref,ids,terminals] of rows){
-    const icons=marks?.[id];
+    const icons=custom.stops.get(id)?.logo||marks?.[id];
     if(name?.trim())stops.push({id,p:[x,y],name:name.trim(),mode,ref,routes:ids,terminals,cell:file.slice(2),
      logo:Array.isArray(icons)?icons[0]:icons,icons:Array.isArray(icons)?icons:null});
    }
@@ -117,7 +120,8 @@ function materialize(){
  }
  stops.sort((a,b)=>Number(a.mode==='tram')-Number(b.mode==='tram')||b.routes.length-a.routes.length);
  const branded=[];
- for(const [file,obj] of packets)if(file.startsWith('l-'))branded.push(...obj[1]);
+ for(const {row,logo} of custom.pois.values())branded.push([...row,logo]);
+ for(const [file,obj] of packets)if(file.startsWith('l-'))for(const p of obj[1])if(!custom.pois.has(p[0]))branded.push(p);
  network={tracks,stops,groups:stationGroups(stops),routes,exits,branded};
  const key=areas.join('/');
  if(key!==shapesKey){
@@ -189,7 +193,7 @@ async function loadWindow(force){
    let ctrl=dataRequests.get(file);
    if(!ctrl){
     ctrl=new AbortController();
-    ctrl.job=file.startsWith('l-')||file.startsWith('f-')?
+    ctrl.job=file.startsWith('u-')?userMarks.load(file,ctrl.signal):file.startsWith('l-')||file.startsWith('f-')?
       readBytes((file.startsWith('l-')?'logos/':'facilities/')+file.slice(2)+'.json?v='+dataVersion+'-14',ctrl.signal,b=>JSON.parse(new TextDecoder().decode(b))):
       data('transit/'+file,ctrl.signal);
     dataRequests.set(file,ctrl)
@@ -197,7 +201,7 @@ async function loadWindow(force){
    try{
     const payload=await ctrl.job;
     if(epoch===packetEpoch)packets.set(file,payload)
-   }catch(e){if(!ctrl.signal.aborted&&!file.startsWith('l-'))failed=true}
+   }catch(e){if(!ctrl.signal.aborted&&!file.startsWith('l-')&&!file.startsWith('u-'))failed=true}
    finally{if(dataRequests.get(file)===ctrl)dataRequests.delete(file)}
    if(epoch===packetEpoch){
     clearTimeout(packetTimerPaint);packetTimerPaint=setTimeout(materialize,30)

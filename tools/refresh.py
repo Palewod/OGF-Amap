@@ -137,7 +137,9 @@ if __name__=='__main__':
                 if (source/'hx-surfaces.json').exists():shutil.copy(source/'hx-surfaces.json','.')
                 shutil.copy(source/'测试用地图/测试用地图3.osm','.')
             build()
-            if len(sys.argv)==1: publish(Path('huaxia'))
+            if len(sys.argv)==1:
+                publish(Path('huaxia'))
+                subprocess.run(['node',str(TOOLS/'custom.cjs')],check=True)
             else:
                 ROOT=Path(tmp)/'preview'
                 (ROOT/'huaxia').mkdir(parents=True)
