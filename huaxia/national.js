@@ -10,7 +10,7 @@ function nationalLayers(){
  }
  const width=(a,b,c)=>['interpolate',['exponential',1.7],['zoom'],6,a,14,b,19,c];
  add('grass','landcover','fill','#204841','#d5e8cb',6,cls('wood','grass','farmland','wetland'));
- add('settled','landuse','fill','#33435b','#eae6dc',7,cls('residential','retail','industrial','commercial'));
+ add('settled','landuse','fill','#253349','#f7f4ee',7,cls('residential','retail','industrial','commercial'));
  add('green','park','fill','#115454','#c1e3c6',9);
  add('wetland','landcover','fill','#20484c','#bfded5',8,cls('wetland'));
  add('sand','landcover','fill','#58503e','#eadcb4',9,cls('sand','beach'));
@@ -25,16 +25,25 @@ function nationalLayers(){
  }
  add('water','water','fill','#192e49','#a8d5f6',5);
  add('river','waterway','line','#194477','#92c7ee',9,null,{'line-width':width(.3,1.1,7)});
- for(const [id,types,min,a,b,c] of [
-  ['path',['path','track'],14,.3,.7,3],
-  ['street',['minor','service','raceway','busway'],12,.3,1.5,13],
-  ['avenue',['tertiary','secondary'],9,.4,2.3,19],
-  ['major',['primary','motorway','trunk'],5,.65,3.3,26],
-  ['rail',['rail','transit'],8,.35,1.2,4]
- ]){
-  const i=['path','street','avenue','major','rail'].indexOf(id);
-  add(id,'transportation','line',['#4e6378','#263040','#445569','#566981','#7186a0'][i],['#c9c6bc','#fff','#fff','#fff9e8','#71859a'][i],min,cls(...types),{'line-width':width(a,b,c),'line-opacity':['interpolate',['linear'],['zoom'],16,.94,17,.26]})
- }
+ const fade=['interpolate',['linear'],['zoom'],14,0,15,.8,16,.85,17,0];
+ add('walk','transportation','line','#637088','#c4ab97',14,cls('path','track'),{
+  'line-dasharray':[2.5,1.8],'line-width':width(.25,1,3)});
+ // Case the street network as a group, keeping junctions open.
+ const roads=[
+  ['street',['minor','service','raceway','busway'],12,.3,2.3,23,'#40516a'],
+  ['avenue',['tertiary','secondary'],9,.4,3.8,28,'#4a5c75'],
+  ['major',['primary','motorway','trunk'],5,.65,5,36,'#576982']
+ ];
+ for(const [id,types,min,a,b,c] of roads)
+  add(id+'-edge','transportation','line','#1e2c40','#9a9693',14,cls(...types),
+   {'line-width':width(a,b+1.5,c+2),'line-opacity':fade});
+ for(const [id,types,min,a,b,c,color] of roads)
+  add(id,'transportation','line',color,'#fff',min,cls(...types),{'line-width':width(a,b,c)});
+ add('rail','transportation','line','#67768c','#999696',8,cls('rail','transit'),
+  {'line-width':width(.35,.85,3),'line-opacity':['interpolate',['linear'],['zoom'],16,.94,17,.26]});
+ add('ties','transportation','line','#67768c','#999696',14,cls('rail'),{
+  'line-width':width(1,3.4,8),'line-dasharray':[.22,1.9],
+  'line-opacity':['interpolate',['linear'],['zoom'],14,0,15,.94,16,.95,17,0]});
  for(const layer of ['poi','place','transportation_name'])add(layer,layer,layer==='transportation_name'?'line':'circle','#ffffff','#ffffff',layer==='place'?7:13,null,{[layer==='transportation_name'?'line-opacity':'circle-opacity']:0});
  return layers
 }
@@ -92,10 +101,13 @@ function nationalRoads(){
 }
 
 // The online tiles provide building heights in metres, including elevated parts.
+function buildingPaint(){
+ return {'fill-extrusion-color':'#2b3a54','fill-extrusion-vertical-gradient':false}
+}
 function nationalBuildings(){
- nationalColors['hx-buildings']='#d3d8df';
+ nationalColors['hx-buildings']='#d5d4d4';
  return {id:'hx-buildings',type:'fill-extrusion',source:nation,'source-layer':'building',minzoom:14,
-  paint:{'fill-extrusion-color':'#526c8a',
+  paint:{...buildingPaint(),
    'fill-extrusion-base':['max',0,['to-number',['get','render_min_height'],0]],
    'fill-extrusion-height':['max',0,['to-number',['get','render_height'],9]]}}
 }

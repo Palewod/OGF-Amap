@@ -110,6 +110,12 @@ button,input,header,aside,footer,nav,dialog,#stationCard,a,.maplibregl-ctrl{touc
 #stationServices a{color:inherit;display:inline-block;opacity:.8;padding:8px 10px 8px 0;font-size:13px}
 #stationServices button{background:var(--inner);margin-top:8px}
 #layerMenu img{touch-action:manipulation}
+#mapLoading{position:fixed;z-index:4;left:50%;top:46%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:12px 16px;border:1px solid var(--rim);border-radius:24px;color:var(--ink);background:var(--glass);box-shadow:0 3px 18px #0002;font-size:13px;white-space:nowrap;pointer-events:none;animation:revealLoader .15s .22s both}
+.progressRing{width:21px;height:21px;border-radius:50%;border:2.5px solid #5c9eda50;border-left-color:#52abff;border-top-color:#52abff;animation:spinLoader .86s linear infinite}
+#retryMap{pointer-events:auto;padding:5px 9px;background:var(--inner);font-size:12px}
+@keyframes spinLoader{to{transform:rotate(360deg)}}
+@keyframes revealLoader{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#mapLoading,.progressRing{animation:none}}
 </style>
 <div id="map"></div><canvas id="labels"></canvas>
 <header><div><strong>OGF 地图</strong><button id="fold" title="切换侧栏" aria-label="切换侧栏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM10 4v16"/></svg></button></div><button id="search" title="搜索" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0"/></svg><span>搜索</span></button></header>
@@ -124,14 +130,31 @@ button,input,header,aside,footer,nav,dialog,#stationCard,a,.maplibregl-ctrl{touc
 <button id="transit"><img alt="" src="transit-thumb.png">公共交通</button></div>
 <button hidden id="retryTransit" style="width:100%;min-height:44px">重新加载交通数据</button>
 <button id="online">全境</button><label for="iconSize">图标大小<output id="sizeText">16 px</output></label><input type="range" id="iconSize" min="12" max="26" value="16"></section></nav>
-<div id="notice"  role="status">正在加载地图…</div>
+<div id="mapLoading" role="status" aria-live="polite">
+ <span class="progressRing" role="progressbar" aria-label="地图加载进度"></span>
+ <span id="loadText">正在加载地图</span>
+ <button id="retryMap" type="button" hidden>重新加载</button>
+</div>
+<script>
+const startup=document.getElementById('mapLoading');
+const slowStart=setTimeout(()=>{
+ document.getElementById('loadText').textContent='地图加载较慢';
+ document.getElementById('retryMap').hidden=false
+},12000);
+document.getElementById('retryMap').onclick=()=>location.reload();
+function finishStartup(){
+ clearTimeout(slowStart);
+ startup.remove()
+}
+</script>
+<div id="notice" role="status" hidden></div>
 <section id="stationCard" aria-labelledby="stationName" hidden>
 <button type="button" id="stationClose" aria-label="关闭站点信息">×</button>
 <div id="stationKind"></div><h3 id="stationName"></h3>
 <div id="stationServices" aria-live="polite"></div></section>
 <dialog id="panel"><form><h3></h3><label><span></span><input type="search" autocomplete="off"></label><button class="primary">前往</button> <button type="button" id="share">分享位置</button><button type="button" id="api">返回全境</button><button type="button" id="closeBtn" aria-label="关闭">×</button><div id="results"></div></form></dialog>
 <script src="packets.js?v=m6"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m4"></script>
-<script src="national.js?v=m7"></script><script src="icons.js?v=m7"></script><script src="transit.js?v=m7"></script><script>
+<script src="national.js?v=m8"></script><script src="icons.js?v=m7"></script><script src="transit.js?v=m7"></script><script>
 const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
 
 const blocks=new Map(),blockSize=131072;
@@ -181,19 +204,19 @@ const oldHash=location.hash.match(/^#(bright|dark)\/([\d.-]+)\/([\d.-]+)\/([\d.-
 if(oldHash){
  theme=oldHash[1];history.replaceState(null,'',location.pathname+location.search+'#'+[oldHash[2],oldHash[3],oldHash[4],oldHash[5]||0,oldHash[6]||0].join('/'))
 }
-const style={version:8,sources:{[nation]:nationwide,country:src('hx'),points:src('hx-poi'),openmaptiles:src('hx-detail')},layers:[
+const style={version:8,light:{anchor:'viewport',position:[1.15,220,38],intensity:.18},sources:{[nation]:nationwide,country:src('hx'),points:src('hx-poi'),openmaptiles:src('hx-detail')},layers:[
  {id:'poi-source',type:'circle',source:'points','source-layer':'poi',minzoom:12,paint:{'circle-radius':0,'circle-opacity':0}},
  {id:'bg',type:'background',paint:{'background-color':'#192e49'}},
- {id:'land',type:'fill',source:'country','source-layer':'territory',paint:{'fill-color':'#29394f','fill-antialias':false}},
+ {id:'land',type:'fill',source:'country','source-layer':'territory',paint:{'fill-color':'#222f43','fill-antialias':false}},
  {id:'border',type:'line',source:'country','source-layer':'territory',paint:{'line-color':'#7391ad','line-width':1.1}},
  {id:'main',type:'line',source:'country','source-layer':'highways',paint:{'line-color':'#8daac4','line-width':1.1}},
  ...nationalLayers(),
- fill('block','#33435b'),fill('park','#115454'),fill('water','#143361'),fill('underground','#746897',.42),fill('stationArea','#547fc3',.52),
+ fill('block','#253349'),fill('park','#115454'),fill('water','#143361'),fill('underground','#746897',.42),fill('stationArea','#547fc3',.52),
  ...(hasSurfaces?surfaceLayers():[]),
- road('stream',['stream'],'#194477',2),road('path',['path','pier'],'#4e6378',.75),road('street',['street','service'],'#263040',2.4),
- road('avenue',['avenue'],'#445569',3.6),road('major',['major'],'#566981',4.4),road('rail',['rail','metro'],'#7186a0',1),
+ road('stream',['stream'],'#194477',2),road('path',['path','pier'],'#4e6378',.75),road('street',['street','service'],'#43536b',2.7),
+ road('avenue',['avenue'],'#4b5c73',4.2),road('major',['major'],'#566981',4.4),road('rail',['rail','metro'],'#68758a',1),
  nationalBuildings(),
- detail('building-3d','fill-extrusion','areas',is('building'),{'fill-extrusion-color':'#526c8a','fill-extrusion-base':['coalesce',['get','base'],0],'fill-extrusion-height':['get','height']})
+ detail('building-3d','fill-extrusion','areas',is('building'),{...buildingPaint(),'fill-extrusion-base':['coalesce',['get','base'],0],'fill-extrusion-height':['get','height']})
 ]};
 const deferredLayers=style.layers.filter(l=>l.source==='surfaces'||l.source==='points'||l.source==='openmaptiles'||l.id==='hx-buildings');
 style.layers=style.layers.filter(l=>!deferredLayers.includes(l));
@@ -216,10 +239,13 @@ const view=hasCamera?{}:portrait?
 const map=new maplibregl.Map({container:'map',hash:true,...view,maxZoom:22,
  pixelRatio:pixelScale,maxTileCacheSize:mobile?42:80,canvasContextAttributes:{antialias:!mobile},
  renderWorldCopies:false,style});
-map.on('style.load',addDetails);
+map.on('style.load',()=>{
+ if(startup.isConnected&&$('retryMap').hidden)$('loadText').textContent='正在绘制底图';
+ addDetails()
+});
 map.on('zoomend',addDetails);
 preferDetailedBuildings(map);map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
-<script src="fflate.js?v=082"></script><script src="station.js?v=m4"></script><script src="app.js?v=48557382445ee99d&ui=m6"></script></html>
+<script src="fflate.js?v=082"></script><script src="station.js?v=m4"></script><script src="app.js?v=48557382445ee99d&ui=m8"></script></html>
 
 
