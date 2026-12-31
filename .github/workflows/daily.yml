@@ -3,6 +3,7 @@ on:
   schedule:
     - cron: '17 20 * * *'
   workflow_dispatch:
+  # Editing this workflow also triggers a full data rebuild on main.
   push:
     branches: [main]
     paths: ['.github/workflows/daily.yml']

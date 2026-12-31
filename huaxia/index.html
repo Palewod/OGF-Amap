@@ -230,7 +230,11 @@ function addDetails(){
  if(hasSurfaces)map.addSource('surfaces',src('hx-surfaces'));
  map.addSource('points',src('hx-poi'));
  map.addSource('openmaptiles',src('hx-detail'));
- for(const l of deferredLayers)map.addLayer(l)
+ // Keep late ground fills below the transport network, including bridges.
+ for(const l of deferredLayers){
+  const ground=l.type==='fill'||l.source==='surfaces'||l.id==='stream';
+  map.addLayer(l,ground?'hx-walk':undefined)
+ }
 }
 const hasCamera=/^#\d+(?:\.\d+)?\/-?[\d.]+\/-?[\d.]+/.test(location.hash);
 // Portrait phones frame the principal landmass. Full extent keeps the islands.
