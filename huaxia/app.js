@@ -166,8 +166,25 @@ function placeStreetText(g,z,dark,boxes,seen,w,h){
   s.color=q.name?(dark?'#93a5bd':'#554e4b'):(dark?'#899eb8':'#888381');
   anchors.push({x,y,rx,ry})
  }
+ if(landNames.length)for(const {x,y,rx,ry} of anchors)boxes.push([x,y,rx,ry])
 }
 
+let landNames=[];
+function placeLandNames(c,z,dark,boxes,seen,w,h){
+ if(!landNames.length||z<11)return;
+ const font='500 '+(z>=16?12:11)+'px '+mapTypeface(false);
+ c.font=font;
+ for(const {name,pos,min,key} of landNames){
+  if(z<min||seen.has(name))continue;
+  const {x,y}=map.project(pos);
+  if(x<0||x>w||y<10||y>h-10)continue;
+  const half=c.measureText(name).width/2+5;
+  if(x<half||x>w-half||boxes.some(([a,b,r,ry=11])=>Math.abs(a-x)<r+half&&Math.abs(b-y)<ry+10))continue;
+  const s=placeSymbol(key,drawName,pos[0],pos[1],x,y);
+  s.font=font;s.name=name;s.outline=3;s.halo=dark?'#213044':'#faf8f3';s.color=dark?'#afc2d9':'#626975';
+  boxes.push([x,y,half]);seen.add(name)
+ }
+}
 let cityLayout=null;
 function paintLabels(){
  beginLabels();
@@ -218,6 +235,7 @@ function paintLabels(){
  }
  if(visible&&!map.isMoving()&&items.length)cityLayout=visible;
  placeStreetText(c,z,dark,boxes,seen,w,h);
+ placeLandNames(c,z,dark,boxes,seen,w,h);
  renderSymbols(true)
 }
 // Coalesce tile bursts without postponing the first available road frame.
@@ -259,6 +277,19 @@ function refresh(cameraOrStyle=true){
   streetDirty=false;streetLabels=collectStreets(z)
  }
  const unique=new Map(),bounds=map.getBounds();
+ landNames=[];
+ if(z>=11&&hasSurfaces){
+  const ids=new Set();
+  for(const f of query('land_names','surfaces')){
+   const {name,z:min}=f.properties;
+   if(!name||z<min||ids.has(f.id))continue;
+   const pos=f.geometry.coordinates;
+   if(bounds.contains(pos)){
+    ids.add(f.id);landNames.push({name,pos,min,key:'land/'+f.id})
+   }
+  }
+  landNames.sort((a,b)=>a.min-b.min)
+ }
  if(z>=12)for(const f of query('poi','points')){
   const [x,y]=f.geometry.coordinates,{kind,name}=f.properties;
   if(poiStyles[kind]&&z>=poiStyles[kind][0]&&bounds.contains([x,y]))unique.set(f.id,[kind,x*1e6,y*1e6,name]);
@@ -377,7 +408,7 @@ map.on('zoomend',()=>{
 map.on('sourcedata',e=>{
  if(e.sourceId===nation)streetDirty=true;
  if(e.sourceId==='openmaptiles'||(e.sourceId===nation&&!canvasStats.detailedRoads))scheduleRoads(false);
- if([nation,'openmaptiles','country','points'].includes(e.sourceId))refresh(false);
+ if([nation,'surfaces','openmaptiles','country','points'].includes(e.sourceId))refresh(false);
 
 });
 function firstMapFrame(){

@@ -10,7 +10,25 @@ function nationalLayers(){
  }
  const width=(a,b,c)=>['interpolate',['exponential',1.7],['zoom'],6,a,14,b,19,c];
  add('grass','landcover','fill','#204841','#d5e8cb',6,cls('wood','grass','farmland','wetland'));
- add('settled','landuse','fill','#253349','#f7f4ee',7,cls('residential','retail','industrial','commercial'));
+ // Share one fill layer and one classification between themes.
+ const zones=[
+  [['residential','neighbourhood'],'#29374c','#f1ede5'],
+  [['commercial','office'],'#393953','#eee5f4'],
+  [['retail','marketplace'],'#45394e','#f7e3eb'],
+  [['industrial','warehouse','port'],'#383d47','#dedfe4'],
+  [['railway','bus_station','transportation'],'#333f55','#dce1eb'],
+  [['school','kindergarten','college','university','education'],'#454237','#f6edce'],
+  [['hospital','clinic','healthcare'],'#493746','#fae1e4'],
+  [['construction','brownfield','quarry','landfill'],'#403d3c','#e9dfd1'],
+  [['military','government','civic','institutional'],'#3e3945','#e8dfe7'],
+  [['cemetery','grave_yard','allotments','village_green','recreation_ground','garden'],'#254640','#d6e9cf'],
+  [['farmland','farmyard','greenhouse_horticulture'],'#384537','#edeacb'],
+  [['forest','wood'],'#1e423c','#c3dfc1'],
+  [['stadium','sports_centre'],'#25474c','#d3ebe0']
+ ];
+ const zoneColor=i=>['match',['get','class'],...zones.flatMap(row=>[row[0],row[i]]),'rgba(0,0,0,0)'];
+ add('settled','landuse','fill',zoneColor(1),zoneColor(2),7,
+  cls(...zones.flatMap(row=>row[0])),{'fill-opacity':['interpolate',['linear'],['zoom'],7,.35,12,1]});
  add('green','park','fill','#115454','#c1e3c6',9);
  add('wetland','landcover','fill','#20484c','#bfded5',8,cls('wetland'));
  add('sand','landcover','fill','#58503e','#eadcb4',9,cls('sand','beach'));

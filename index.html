@@ -160,7 +160,7 @@ function finishStartup(){
 <div id="stationServices" aria-live="polite"></div></section>
 <dialog id="panel"><form><h3></h3><label><span></span><input type="search" autocomplete="off"></label><button class="primary">前往</button> <button type="button" id="share">分享位置</button><button type="button" id="api">返回全境</button><button type="button" id="closeBtn" aria-label="关闭">×</button><div id="results"></div></form></dialog>
 <script src="logo-rules.js?v=m15"></script><script src="custom-marks.js?v=m15"></script><script src="packets.js?v=m24"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m12"></script>
-<script src="national.js?v=m14"></script><script src="icons.js?v=m21"></script><script src="transit.js?v=m24"></script><script>
+<script src="national.js?v=m25"></script><script src="icons.js?v=m21"></script><script src="transit.js?v=m24"></script><script>
 const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
 
 const blocks=new Map(),blockSize=131072;
@@ -237,7 +237,7 @@ function addDetails(){
  // Keep late ground fills below the transport network, including bridges.
  for(const l of deferredLayers){
   const ground=l.type==='fill'||l.source==='surfaces'||l.id==='stream';
-  map.addLayer(l,ground?'hx-walk':undefined)
+  map.addLayer(l,l.id==='block'?'hx-settled':ground?'hx-walk':undefined)
  }
 }
 const hasCamera=/^#\d+(?:\.\d+)?\/-?[\d.]+\/-?[\d.]+/.test(location.hash);
@@ -256,6 +256,6 @@ map.on('style.load',()=>{
 map.on('zoomend',addDetails);
 preferDetailedBuildings(map);map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
-<script src="fflate.js?v=082"></script><script src="station.js?v=m24"></script><script src="app.js?v=f2c15df216674f2e&ui=m24"></script></html>
+<script src="fflate.js?v=082"></script><script src="station.js?v=m24"></script><script src="app.js?v=f2c15df216674f2e&ui=m25"></script></html>
 
 
