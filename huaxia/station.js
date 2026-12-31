@@ -103,6 +103,7 @@ const routeSource='selected-service';
 function clearRoute(){
  if(!selectedRoute)return;
  selectedRoute=null;
+ requestPackets();
  for(const id of ['service-line','service-halo'])if(map.getLayer(id))map.removeLayer(id);
  if(map.getSource(routeSource))map.removeSource(routeSource);
  labels()
@@ -169,7 +170,8 @@ async function selectRoute(stop,line,id){
   const rows=await overpass('rel('+id+')->.r;.r out geom;(node(r.r);way(r.r)[public_transport];way(r.r)[railway~"^(platform|station|halt)$"];way(r.r)[amenity~"^(bus_station|ferry_terminal)$"];rel(r.r)[public_transport];);out tags center;',req.signal);
   if(stopRequest!==req)return;
   const {paths,stops,bounds,ink,tags,mode}=routeData(rows,id,line);
-  selectedRoute={stops,ink,origin:stop.id};
+  selectedRoute={stops,ink,origin:stop.id,showRail:mode==='bus'||mode==='trolleybus'};
+  if(selectedRoute.showRail)requestPackets();
   if(paths.length){
    map.addSource(routeSource,{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:paths}}});
    for(const [key,width,color] of [['service-halo',7,'#ffffff'],['service-line',4.5,ink]]){

@@ -182,18 +182,18 @@ function paintLabels(){
   const rect=el.getBoundingClientRect();
   for(let y=rect.top;y<=rect.bottom+8;y+=14)boxes.push([rect.left+rect.width/2,y,rect.width/2+4])
  }
- if(selectedRoute){
-  serviceLabels(c,boxes,w,h,dark);
-  renderSymbols(true);return
- }
  const bounds=map.getBounds(),l=bounds.getWest()*1e6,r=bounds.getEast()*1e6,b=bounds.getSouth()*1e6,t=bounds.getNorth()*1e6;
  let lastX,lastY,pt;
  const project=(x,y)=>{if(lastX!==x||lastY!==y){lastX=x;lastY=y;pt=map.project([x/1e6,y/1e6])}return pt};
  const X=(x,y)=>project(x,y).x,Y=(x,y)=>project(x,y).y;
- if(transitMode&&z>=3){
+ if((selectedRoute?selectedRoute.showRail:transitMode)&&z>=3){
   const tracks=network.tracks.filter(q=>q.box[0]<=r&&q.box[2]>=l&&q.box[1]<=t&&q.box[3]>=b);
-  const stops=z<11.5?[]:(z<splitZoom&&network.groups||network.stops).filter(({mode,p:[x,y]})=>mode!=='bus'&&mode!=='ferry'&&x>=l&&x<=r&&y>=b&&y<=t);
-  c.save();drawTransit(c,{...network,tracks,stops},X,Y,w,h,z,dark,boxes,seen);c.restore()
+  const stops=selectedRoute||z<11.5?[]:(z<splitZoom&&network.groups||network.stops).filter(({mode,p:[x,y]})=>mode!=='bus'&&mode!=='ferry'&&x>=l&&x<=r&&y>=b&&y<=t);
+  c.save();drawTransit(c,{...network,tracks,stops},X,Y,w,h,z,dark,boxes,seen,!!selectedRoute);c.restore()
+ }
+ if(selectedRoute){
+  serviceLabels(c,boxes,w,h,dark);
+  renderSymbols(true);return
  }
  if(z>=16.5&&network.exits?.length)placeExits(c,network.exits,X,Y,w,h,z,boxes);
  if(railFrame?.badges)placeRouteBadges(c,railFrame.badges,boxes);

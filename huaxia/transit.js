@@ -71,11 +71,11 @@ function transitClipper(w,h){
   return parts
  }
 }
-function strokeTracks(g,{runs,halo}){
+function strokeTracks(g,{runs,halo,background}){
  g.save();g.lineCap=g.lineJoin='round';
- for(const border of [true,false])for(const run of runs){
+ for(const border of (background?[false]:[true,false]))for(const run of runs){
   g.lineWidth=run.width+(border?Math.min(1.1,run.width*.35):0);g.strokeStyle=border?halo:run.ink.color;
-  g.globalAlpha=border ? .40 : 1;g.stroke(run.path)
+  g.globalAlpha=background ? .3 : border ? .40 : 1;g.stroke(run.path)
  }
  g.restore()
 }
@@ -188,11 +188,11 @@ function drawExit(g,s){
  g.restore()
 }
 
-function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
+function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen,background=false){
  const {routes,tracks,stops}=network;
  const halo=dark?'#142338':'#f9fcff';
  g.save();g.lineCap=g.lineJoin='round';
- const badges=z>=14.5?[]:null;
+ const badges=!background&&z>=14.5?[]:null;
  const runs=[],clip=map.getPitch()>0?transitClipper(w,h):p=>[p];
  for(const track of tracks){
   const source=track.p,limit=z<15?2:4;
@@ -223,7 +223,8 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen){
   }
  }
  runs.sort((a,b)=>Number(a.tram)-Number(b.tram)||a.id-b.id);
- railFrame={runs,halo,z,badges};
+ railFrame={runs,halo,z,badges,background};
+ if(background){g.restore();return}
  g.globalAlpha=1;
  const factor=Math.min(1.16,Math.max(.95,symbolScale(z))),startBox=boxes.length;
  g.scale(factor,factor);w/=factor;h/=factor;
