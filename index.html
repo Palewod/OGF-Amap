@@ -108,7 +108,11 @@ button,input,header,aside,footer,nav,dialog,#stationCard,a,.maplibregl-ctrl{touc
 #stationServices b{padding:3px 7px;border-radius:6px;max-width:38%;flex-shrink:0}
 #stationServices strong{display:block;white-space:normal;padding:0;font-size:14px}
 #stationServices a{color:inherit;display:inline-block;opacity:.8;padding:8px 10px 8px 0;font-size:13px}
-#stationServices button{background:var(--inner);margin-top:8px}
+#stationServices button{background:var(--inner);color:inherit;margin-top:6px;padding:8px 12px;font:600 14px var(--mapfont);min-height:42px;white-space:normal;text-align:left;border-radius:12px;overflow-wrap:anywhere}
+#stationServices .service{width:100%;justify-content:start}
+#stationServices .service span{flex:1;min-width:0}
+#stationServices .service small{display:block;font-weight:400;opacity:.8;margin-top:3px}
+#stationServices>div{align-items:center;justify-content:space-between;flex-wrap:wrap;padding:0}
 #manageLogos{display:flex;align-items:center;justify-content:space-between;color:inherit;font-size:14px;font-weight:600;text-decoration:none;border-top:1px solid var(--rim);margin-top:10px;padding:12px 4px 4px;min-height:36px}
 #manageLogos span{color:#299aff}
 #layerMenu img{touch-action:manipulation}
@@ -252,6 +256,6 @@ map.on('style.load',()=>{
 map.on('zoomend',addDetails);
 preferDetailedBuildings(map);map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
-<script src="fflate.js?v=082"></script><script src="station.js?v=m12"></script><script src="app.js?v=f2c15df216674f2e&ui=m14"></script></html>
+<script src="fflate.js?v=082"></script><script src="station.js?v=m23"></script><script src="app.js?v=f2c15df216674f2e&ui=m23"></script></html>
 
 

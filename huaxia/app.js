@@ -182,6 +182,10 @@ function paintLabels(){
   const rect=el.getBoundingClientRect();
   for(let y=rect.top;y<=rect.bottom+8;y+=14)boxes.push([rect.left+rect.width/2,y,rect.width/2+4])
  }
+ if(selectedRoute){
+  serviceLabels(c,boxes,w,h,dark);
+  renderSymbols(true);return
+ }
  const bounds=map.getBounds(),l=bounds.getWest()*1e6,r=bounds.getEast()*1e6,b=bounds.getSouth()*1e6,t=bounds.getNorth()*1e6;
  let lastX,lastY,pt;
  const project=(x,y)=>{if(lastX!==x||lastY!==y){lastX=x;lastY=y;pt=map.project([x/1e6,y/1e6])}return pt};
@@ -361,7 +365,7 @@ $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.hr
 $('stationClose').onclick=closeStation;
 $('retryTransit').onclick=()=>requestPackets(true);
 map.on('click',pickStation);
-map.on('movestart',closeStation);
+map.on('movestart',()=>{if(!selectedRoute)closeStation()});
 map.on('move',labels);
 map.on('moveend',()=>{streetDirty=true;update();refresh();requestPackets();if(missingTiles.size)recoverTiles()});
 map.on('resize',()=>{streetDirty=true;labels();refresh();requestPackets()});

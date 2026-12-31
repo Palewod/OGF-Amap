@@ -6,7 +6,7 @@ function stationHit(stop,x,y,w=15,h=15){
  stationHits.push({stop,x,y,w,h})
 }
 function closeStation(){
- stopRequest?.abort();stopRequest=null;
+ clearRoute();stopRequest?.abort();stopRequest=null;
  $('stationCard').hidden=true
 }
 function showStation(stop){
@@ -23,9 +23,7 @@ function showStation(stop){
  const out=$('stationServices');
  out.replaceChildren();
  const say=text=>{out.textContent=text};
- if(!stop.id){
-  say('当前数据中未找到本站所属线路关系');return
- }
+
  say('正在读取本站线路…');
  const req=stopRequest=new AbortController();
  stationRelations(stop,req.signal).then(([calls,routes])=>{
@@ -34,20 +32,17 @@ function showStation(stop){
   if(!membership){say('当前数据中未找到本站所属线路关系');return}
   out.replaceChildren();
   for(const [id,refs] of Object.entries(membership)){
-   const line=routes[id],row=document.createElement('div'),badge=document.createElement('b');
-   const ink=routeInk(line.color);
-   badge.style.backgroundColor=ink.color;badge.style.color=ink.text;
-   badge.textContent=line.ref||stopMode[line.mode]||'线路';
-   const content=document.createElement('div'),title=document.createElement('strong');
-   title.textContent=line.name||stopMode[line.mode]||'未命名线路';
-   content.append(title);
+   const line=routes[id],ink=routeInk(line.color||'#3285ed');
    for(const ref of new Set(refs)){
-    const a=document.createElement('a');
-    a.href='https://opengeofiction.net/relation/'+encodeURIComponent(ref);
-    a.textContent='关系 '+ref+' ↗';a.rel='noopener noreferrer';a.target='_blank';
-    content.append(a)
+    const row=serviceButton('',()=>selectRoute(stop,line,String(ref)));
+    row.className='service';
+    const badge=document.createElement('b'),title=document.createElement('span'),detail=document.createElement('small');
+    badge.style.backgroundColor=ink.color;badge.style.color=ink.text;
+    badge.textContent=line.ref||stopMode[line.mode]||'线路';
+    title.textContent=line.name||stopMode[line.mode]||'未命名线路';
+    detail.textContent=(stopMode[line.mode]||'线路')+' · 关系 '+ref;
+    title.append(detail);row.append(badge,title,'›');out.append(row)
    }
-   row.append(badge,content);out.append(row)
   }
  }).catch(()=>{
   if(req.signal.aborted)return;
@@ -70,6 +65,13 @@ function pickStation({point}){
 // Some members (e.g. railway relations without passenger service geometry)
 // are not part of the rendered layer. Query only the selected OGF object.
 async function stationRelations(stop,signal){
+ if(!stop.id){
+  const [x,y]=stop.p;
+  const filter=stop.mode==='bus'?'[highway=bus_stop]':'[amenity=ferry_terminal]';
+  const rows=await overpass('nwr(around:35,'+y/1e6+','+x/1e6+')'+filter+'[name='+JSON.stringify(stop.name)+'];out center;',signal);
+  if(rows.length!==1)return [{},{}];
+  stop.id=rows[0].type[0]+rows[0].id
+ }
  if(cellIndex?.[stop.cell]?.includes('d')){
   try{
    const result=await data('transit/d-'+stop.cell,signal);
@@ -92,4 +94,129 @@ async function stationRelations(stop,signal){
   }
   return [Object.keys(calls).length?{[stop.id]:calls}:{},routes]
  },4500)
+}
+
+// One selected relation. Geometry is handed off to MapLibre's worker, not
+// projected point by point in the label loop.
+let selectedRoute=null;
+const routeSource='selected-service';
+function clearRoute(){
+ if(!selectedRoute)return;
+ selectedRoute=null;
+ for(const id of ['service-line','service-halo'])if(map.getLayer(id))map.removeLayer(id);
+ if(map.getSource(routeSource))map.removeSource(routeSource);
+ labels()
+}
+async function overpass(query,signal){
+ const url='https://overpass.opengeofiction.net/api/interpreter?data='+encodeURIComponent('[out:json][timeout:18][maxsize:33554432];'+query);
+ const response=await fetch(url,{signal});
+ if(!response.ok)throw Error('查询服务暂不可用');
+ const data=await response.json();
+ if(data.remark||!data.elements)throw Error('查询未完成');
+ return data.elements
+}
+function routeData(rows,id,line){
+ const rel=rows.find(e=>e.type==='relation'&&String(e.id)===id);
+ if(!rel?.members)throw Error('未找到线路关系');
+ const tags=rel.tags||{},mode=tags.route||line.mode;
+ const info=new Map(rows.map(e=>[e.type[0]+e.id,e]));
+ const paths=[],stops=[],bounds=new maplibregl.LngLatBounds();
+ const valid=p=>Number.isFinite(p?.lon)&&Number.isFinite(p.lat);
+ for(const m of rel.members){
+  const key=m.type[0]+m.ref,e=info.get(key),t=e?.tags||{};
+  const role=m.role||'';
+  if(/^(stop|platform|station)/.test(role)||t.highway==='bus_stop'||t.public_transport||
+     ['station','halt','tram_stop','platform'].includes(t.railway)||['ferry_terminal','bus_station'].includes(t.amenity)){
+   const p=e?.center||e||m;
+   if(!valid(p))continue;
+   const name=t['name:zh']||t.name||'';
+   const last=stops.at(-1);
+   if(last&&name&&last.name===name&&last.platform!==role.startsWith('platform')&&
+      Math.hypot(last.p[0]-p.lon*1e6,last.p[1]-p.lat*1e6)<1200)continue;
+   const pos=[p.lon,p.lat];bounds.extend(pos);
+   stops.push({id:key,p:[p.lon*1e6,p.lat*1e6],pos,name,mode,platform:role.startsWith('platform')});
+  }else if(m.type==='way'&&m.geometry&&!/^(outer|inner|depot)/.test(role)){
+   let part=[];
+   for(const p of m.geometry){
+    if(!valid(p)){part=[];continue}
+    const q=[p.lon,p.lat];part.push(q);bounds.extend(q);
+    if(part.length===2)paths.push(part)
+   }
+  }
+ }
+ if(!paths.length&&!stops.length)throw Error('该关系暂无路径或站点数据');
+ const color=tags.colour||tags.color||'';
+ const ink=routeInk(/^(#[\da-f]{3}|#[\da-f]{6}|[a-z]+)$/i.test(color)&&CSS.supports('color',color)?color:line.color||'#3285ed').color;
+ return {paths,stops,bounds,ink,tags,mode}
+}
+function serviceButton(text,action){
+ const button=document.createElement('button');
+ button.type='button';button.textContent=text;button.onclick=action;
+ return button
+}
+async function selectRoute(stop,line,id){
+ if(!/^\d+$/.test(id))return;
+ stopRequest?.abort();clearRoute();
+ const req=stopRequest=new AbortController(),out=$('stationServices');
+ const back=serviceButton('‹ '+stop.name,()=>showStation(stop));
+ const link=document.createElement('a');
+ link.href='https://opengeofiction.net/relation/'+id;link.target='_blank';link.rel='noopener noreferrer';link.textContent='关系 '+id+' ↗';
+ $('stationKind').textContent=stopMode[line.mode]||'线路';
+ $('stationName').textContent=[line.ref,line.name].filter(Boolean).join(' · ')||'线路详情';
+ out.replaceChildren('正在加载线路…',back);
+ const timer=setTimeout(()=>req.abort(),22000);
+ try{
+  const rows=await overpass('rel('+id+')->.r;.r out geom;(node(r.r);way(r.r)[public_transport];way(r.r)[railway~"^(platform|station|halt)$"];way(r.r)[amenity~"^(bus_station|ferry_terminal)$"];rel(r.r)[public_transport];);out tags center;',req.signal);
+  if(stopRequest!==req)return;
+  const {paths,stops,bounds,ink,tags,mode}=routeData(rows,id,line);
+  selectedRoute={stops,ink,origin:stop.id};
+  if(paths.length){
+   map.addSource(routeSource,{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:paths}}});
+   for(const [key,width,color] of [['service-halo',7,'#ffffff'],['service-line',4.5,ink]]){
+    map.addLayer({id:key,type:'line',source:routeSource,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':width}})
+   }
+  }
+  const ends=[tags.from||stops[0]?.name,tags.to||stops.at(-1)?.name].filter(Boolean);
+  $('stationKind').textContent=[stopMode[mode]||mode,tags.operator||tags.network,stops.length?stops.length+' 站':'',paths.length?'':'仅有站点'].filter(Boolean).join(' · ');
+  $('stationName').textContent=[tags.ref||line.ref,ends.length===2?ends.join(' → '):tags.name||line.name].filter(Boolean).join(' · ')||'线路详情';
+  const actions=document.createElement('div');actions.append(back,link);
+  out.replaceChildren(actions);out.scrollTop=0;
+  const bottom=Math.min(innerHeight*.5,innerHeight-$('stationCard').getBoundingClientRect().top+22);
+  labels();
+  map.fitBounds(bounds,{padding:{left:80,right:74,top:Math.min(136,innerHeight*.23),bottom},maxZoom:17,duration:motionPreference.matches?0:520})
+ }catch(err){
+  if(stopRequest!==req)return;
+  clearRoute();
+  out.replaceChildren(req.signal.aborted?'查询超时':'线路暂时无法显示',serviceButton('重试',()=>selectRoute(stop,line,id)),back,link)
+ }finally{clearTimeout(timer)}
+}
+function drawServiceStop(g,s){
+ if(s.origin){g.beginPath();g.arc(s.x,s.y,11,0,Math.PI*2);g.fillStyle=s.ink;g.save();g.globalAlpha*=.28;g.fill();g.restore()}
+ g.beginPath();g.arc(s.x,s.y,s.end?6:4,0,Math.PI*2);
+ g.fillStyle=s.end?s.ink:'#fff';g.strokeStyle=s.end?'#fff':s.ink;
+ g.lineWidth=2;g.fill();g.stroke()
+}
+function serviceLabels(g,boxes,w,h,dark){
+ const {stops,ink}=selectedRoute,visible=[];
+ const bounds=map.getBounds();
+ for(let i=0;i<stops.length;i++){
+  const stop=stops[i];if(!bounds.contains(stop.pos))continue;
+  const {x,y}=map.project(stop.pos);
+  if(x<0||y<0||x>w||y>h)continue;
+  const key='service/'+stop.id+'/'+i;
+  const s=placeSymbol(key,drawServiceStop,...stop.pos,x,y);
+  s.ink=ink;s.origin=stop.id===selectedRoute.origin;s.end=i===0||i===stops.length-1;s.stop=stop;s.hitWidth=s.hitHeight=16;
+  boxes.push([x,y,6]);visible.push({key,stop,x,y,end:s.end})
+ }
+ g.font='600 13px '+mapTypeface(false);
+ for(const {key,stop,x,y} of visible.sort((a,b)=>b.end-a.end)){
+  if(!stop.name)continue;
+  const half=g.measureText(stop.name).width/2+3;
+  for(const [u,v] of [[x+half+9,y],[x-half-9,y],[x,y-21],[x,y+21]]){
+   if(u<half||u>w-half||v<10||v>h-10||boxes.some(([a,b,k])=>Math.abs(u-a)<half+k&&Math.abs(v-b)<18))continue;
+   const s=placeSymbol(key+'/name',drawName,...stop.pos,x,y,u,v);
+   Object.assign(s,{name:stop.name,font:g.font,color:dark?'#eff5ff':'#37465b',halo:dark?'#182a41':'#fff',outline:3,stop,hitWidth:half,hitHeight:12});
+   boxes.push([u,v,half]);break
+  }
+ }
 }
