@@ -38,6 +38,15 @@ function showStation(stop){
     row.className='service';
     const badge=document.createElement('b'),title=document.createElement('span'),detail=document.createElement('small');
     badge.style.backgroundColor=ink.color;badge.style.color=ink.text;
+    const style=line.ref&&badgeStyles.get(line.badge);
+    if(style){
+     badge.className='shaped';
+     badge.style.borderRadius=style.radius===9?'99px':style.radius?'7px':'0';
+     if(style.outline){
+      badge.style.backgroundColor='#fff';badge.style.color='#000';
+      badge.style.boxShadow='inset 0 0 0 2.5px '+ink.color
+     }
+    }
     badge.textContent=line.ref||stopMode[line.mode]||'线路';
     title.textContent=line.name||stopMode[line.mode]||'未命名线路';
     detail.textContent=(stopMode[line.mode]||'线路')+' · 关系 '+ref;
@@ -88,7 +97,7 @@ async function stationRelations(stop,signal){
    const t=r.tags||{};
    if(t.type!=='route'&&t.type!=='route_master')continue;
    const color=t.colour||t.color||'';
-   routes[r.id]={name:t['name:zh']||t.name,ref:t.ref,mode:t.route||t.route_master,
+   routes[r.id]={name:t['name:zh']||t.name,ref:t.ref,mode:t.route||t.route_master,badge:t['ogap:badge']?.trim().toLowerCase(),
     color:/^(#[0-9a-f]{3,6}|[a-z]+)$/i.test(color)&&CSS.supports('color',color)?color:'#537fad'};
    calls[r.id]=[String(r.id)]
   }

@@ -62,7 +62,13 @@ def partition(out):
         for k in cells([round(v*1e6) for p in coords for v in p]):
             areas[k].append([i,coords])
     def styles(ids):
-        return {i:[r['mode'],r['color'],r['ref']] for i in set(ids) for r in [n['routes'][i]]}
+        result={}
+        for i in set(ids):
+            r=n['routes'][i]
+            row=[r['mode'],r['color'],r['ref']]
+            if r.get('badge'):row.append(r['badge'])
+            result[i]=row
+        return result
     files={}
     index={}
     def save(group,k,obj):

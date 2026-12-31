@@ -1,6 +1,6 @@
 # OGAP 地图 · 华夏共和国
 
-[地图](https://palewod.github.io/OGF-Amap/) · [每日同步及手动运行](https://github.com/Palewod/OGF-Amap/actions/workflows/daily.yml)
+[线路编号样式与绘图标签](https://palewod.github.io/OGF-Amap/huaxia/badges.html) · [地图](https://palewod.github.io/OGF-Amap/) · [每日同步及手动运行](https://github.com/Palewod/OGF-Amap/actions/workflows/daily.yml)
 
 - index.html 和 huaxia/index.html 分别是根入口和子目录入口。huaxia 存放前端、地图分块及交通数据。
 - tools/refresh.py 在临时目录抓取与构建。全国范围包含国界、城市、轨道与公交关系、站点、植被、运动场地和机场设施。tools/areas.json 定义 24 个精细道路、建筑和兴趣点窗口。其余区域的在线底图由上游更新。

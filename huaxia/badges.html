@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>线路编号样式 · OGAP 地图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#192e47;font:15px/1.6 system-ui,sans-serif}
+header{background:#172a42;color:white}header div,main{width:min(900px,92%);margin:auto}header div{display:flex;justify-content:space-between;padding:14px 0}
+a{color:inherit;text-decoration:none}h1{font-size:clamp(24px,4vw,34px);margin:26px 0 4px}p{margin:4px 0 18px;color:#485e77}
+.controls,article,.guide{background:white;border:1px solid #dce5f1;border-radius:16px}
+.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px}
+label{display:flex;align-items:center;gap:9px;font-weight:600}
+input,button{border:1px solid #ccd9eb;color:inherit;font:inherit;border-radius:9px;padding:8px 12px;background:#fff;height:42px}
+input[type=text]{width:7em;font-size:16px}input[type=color]{width:62px;padding:4px;cursor:pointer}
+button{cursor:pointer;font-weight:600;color:#1561af;background:#f3f8ff}button:hover{background:#e6efff}#theme{margin-left:auto}
+#samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px;margin:16px 0}
+article{padding:15px;display:grid;gap:10px}h2{font-size:17px;margin:0}canvas{width:100%;height:96px;border-radius:9px;background:#f6f8fc}
+.dark canvas{background:#243448}code{font:14px/1.65 Consolas,monospace;overflow-wrap:anywhere}
+article code{height:46px;display:flex;align-items:center}article button{width:100%}
+.guide{padding:20px;margin-bottom:32px}pre{background:#f3f6fb;padding:12px;border-radius:10px;white-space:pre-wrap}
+ul{padding-left:20px;margin-bottom:0}li{margin:6px 0}
+@media(max-width:550px){#theme{margin:0}.controls{gap:10px}#samples{gap:10px}article{grid-template-columns:1fr auto;align-items:center}canvas,article code{grid-column:1/-1}canvas{height:76px}article button{grid-area:1/2;font-size:13px}article code{height:auto}}
+</style>
+</head>
+<body>
+<header><div><a href="./">← OGAP 地图</a><b>绘图指南</b></div></header>
+<main>
+<h1>线路编号样式</h1>
+<p>在 OGF 公共交通关系上添加 <code>ogap:badge</code>。下面的预览和地图共用绘制程序，修改编号和颜色即可试用。</p>
+<div class="controls">
+<label>编号 <input type="text" id="ref" value="G" maxlength="8" dir="auto"></label>
+<label>线路色 <input type="color" id="colour" value="#fa941b"></label>
+<button id="theme" aria-pressed="false">深色预览</button>
+</div>
+<div id="samples"></div>
+<section class="guide">
+<h2>绘图示例</h2>
+<p>以一条橙色地铁线为例，在已有关系中填写以下标签。样式按钮只复制最后一行。</p>
+<pre><code id="example"></code></pre>
+<ul>
+<li>编号读取 <code>ref</code>，线路色读取 <code>colour</code>。实心底通常用白字，黄色和高亮底自动用黑字。描边样式统一白底黑字。</li>
+<li>双向线路建议在 <code>type=route_master</code> 上设置一次，优先于各方向。没有主关系时，在每个 <code>type=route</code> 上分别填写。无需修改车站或轨道。</li>
+<li>主关系没有有效样式时，各方向只有一种有效值就共用该值。冲突、未填或无法识别时使用实心圆角矩形。</li>
+<li>在公共交通图层放大到 Z14.5 后，符合条件的轨道线路会显示编号。长编号会横向扩展，超过 8 个字符的编号不在线上显示。沿用铁路隐藏编号的规则。公交、轮渡可在站点线路列表查看。</li>
+<li>这是 OGAP 地图的自定义标签。OGF 数据由每日同步任务导入，预览不会修改地图数据。</li>
+</ul>
+</section>
+</main>
+<script src="transit.js?v=m27"></script>
+<script>
+const el=id=>document.getElementById(id);
+const tiles=[];
+let selected='circle_outline',dark=false;
+for(const [id,name] of [['circle_outline','圆形描边'],['circle','实心圆形'],['square','实心方形'],['square_outline','方形描边'],['rounded_outline','圆角方形描边'],['rounded','实心圆角方形 · 默认']]){
+ const article=document.createElement('article'),h=document.createElement('h2'),canvas=document.createElement('canvas'),code=document.createElement('code'),copy=document.createElement('button');
+ h.textContent=name;code.textContent='ogap:badge='+id;
+ canvas.setAttribute('aria-label',name+'预览');copy.textContent='复制标签';
+ copy.onclick=async()=>{
+  selected=id;render();
+  try{await navigator.clipboard.writeText(code.textContent);copy.textContent='已复制'}
+  catch{const r=document.createRange();r.selectNodeContents(code);getSelection().removeAllRanges();getSelection().addRange(r);copy.textContent='请复制选中文本'}
+  setTimeout(()=>copy.textContent='复制标签',1800)
+ };
+ article.append(h,canvas,code,copy);el('samples').append(article);tiles.push({id,canvas})
+}
+function render(){
+ const ref=el('ref').value.trim()||'G',color=el('colour').value;
+ el('example').textContent='ref='+ref+'\ncolour='+color+'\nogap:badge='+selected;
+ for(const {id,canvas} of tiles){
+  const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,3);
+  canvas.width=w*d;canvas.height=h*d;
+  const g=canvas.getContext('2d'),style=badgeStyles.get(id);
+  g.font='700 10px '+mapTypeface(false);g.textAlign='center';g.textBaseline='middle';
+  const metrics=measureBadge(g,ref),half=badgeHalf(metrics,style);
+  g.scale(d,d);g.translate(w/2,h/2);
+  g.fillStyle=color;g.fillRect(-w/2,-1.5,w,3);
+  const scale=Math.min(3,h/25,(w-24)/(half*2));g.scale(scale,scale);
+  drawRouteBadge(g,{x:0,y:0,style,ref,font:g.font,ink:routeInk(color),dark,metrics,half})
+ }
+}
+el('theme').onclick=()=>{dark=!dark;el('samples').classList.toggle('dark',dark);el('theme').setAttribute('aria-pressed',String(dark));el('theme').textContent=dark?'浅色预览':'深色预览';render()};
+el('ref').oninput=el('colour').oninput=render;
+window.addEventListener('resize',render);render()
+</script>
+</body></html>

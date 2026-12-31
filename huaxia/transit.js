@@ -112,7 +112,7 @@ function routeAnchors(out,points,track,services,routes,w,h,dark){
    for(const id of services){
     const line=routes[id],ref=line.ref?.trim();
     if(line.mode==='train'||line.mode==='railway'||!ref||ref.length>8)continue;
-    out.push({x:a,y:b,ref,color:line.color,key:'line/'+track.id+'/'+id+'/'+j+'/'+k,
+    out.push({x:a,y:b,ref,color:line.color,badge:line.badge,key:'line/'+track.id+'/'+id+'/'+j+'/'+k,
      score:Math.hypot(a-w/2,b-h/2)-Math.min(len,80)*.3,dark})
    }
   }
@@ -137,6 +137,17 @@ function badgeText(g,s,x,y){
  g.font=s.font;g.textAlign='center';g.textBaseline='middle';
  g.fillText(s.ref,x+s.metrics.dx,y+s.metrics.dy)
 }
+// The default badge retains its original dimensions and theme halo.
+const badgeStyles=new Map([
+ ['circle_outline',{radius:9,outline:true}],['circle',{radius:9}],
+ ['square',{radius:0}],['square_outline',{radius:0,outline:true}],
+ ['rounded_outline',{radius:5,outline:true}]
+]);
+function badgeHalf(metrics,style){
+ if(!style)return Math.max(8,metrics.width/2+4)
+ // Keep single letters and digits circular/square. Extend only wider labels.
+ return metrics.width<=10.5?9:metrics.width/2+(style.radius===9?5:4)
+}
 function placeRouteBadges(g,candidates,boxes){
  const used=[];
  g.font='700 10px '+mapTypeface(false);
@@ -144,18 +155,27 @@ function placeRouteBadges(g,candidates,boxes){
  for(const p of candidates){
   const {x,y,ref,color}=p;
   if(used.some(q=>Math.hypot(q.x-x,q.y-y)<(q.ref===ref&&q.color===color?525:125)))continue;
-  const metrics=measureBadge(g,ref),half=Math.max(8,metrics.width/2+4);
+  const metrics=measureBadge(g,ref),style=badgeStyles.get(p.badge),half=badgeHalf(metrics,style);
   if(x-half<4||x+half>innerWidth-4||boxes.some(([u,v,r])=>Math.abs(x-u)<r+half+5&&Math.abs(y-v)<23))continue;
   const pos=map.unproject([x,y]);
   const s=placeSymbol(p.key,drawRouteBadge,pos.lng,pos.lat,x,y);
-  s.half=half;s.metrics=metrics;s.ref=ref;s.ink=routeInk(color);s.font=g.font;s.dark=p.dark;
+  s.style=style;s.half=half;s.metrics=metrics;s.ref=ref;s.ink=routeInk(color);s.font=g.font;s.dark=p.dark;
   boxes.push([x,y,half+3]);used.push(p)
  }
 }
 function drawRouteBadge(g,s){
- g.save();g.beginPath();g.roundRect(s.x-s.half,s.y-7.5,s.half*2,15,4.5);
- g.fillStyle=s.ink.color;g.fill();g.lineWidth=1.5;g.strokeStyle=s.dark?'#101927':'#fff';g.stroke();
- g.fillStyle=s.ink.text;badgeText(g,s,s.x,s.y);g.restore()
+ const style=s.style,outline=style?.outline;
+ const h=style?9:7.5,r=style?style.radius:4.5;
+ g.save();
+ // Draw the coloured frame inside the badge so its hit box stays fixed.
+ g.beginPath();g.roundRect(s.x-s.half,s.y-h,s.half*2,h*2,r);
+ g.fillStyle=s.ink.color;g.fill();
+ g.lineWidth=style?1:1.5;g.strokeStyle=s.dark?'#101927':'#fff';g.stroke();
+ if(outline){
+  g.beginPath();g.roundRect(s.x-s.half+1.8,s.y-h+1.8,s.half*2-3.6,h*2-3.6,Math.max(0,r-1.8));
+  g.fillStyle='#fff';g.fill()
+ }
+ g.fillStyle=outline?'#000':s.ink.text;badgeText(g,s,s.x,s.y);g.restore()
 }
 function placeExits(g,rows,X,Y,w,h,z,boxes){
  const size=Math.min(16,12+(z-16.5)*1.5);

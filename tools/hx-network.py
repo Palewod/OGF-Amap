@@ -49,6 +49,18 @@ nodes={n['id']:n for n in read('hx-members')}
 rels={e['id']:e for f in ('hx-urban','hx-train','hx-bus') for e in read(f)}
 parents={m['ref']:r for r in rels.values() if r['tags'].get('type')=='route_master' for m in r['members'] if m['type']=='relation'}
 closed={e['id']:e.get('tags',{}) for e in read('hx-closed')}
+# The renderer merges directions. Resolve the badge once per service,
+# independently of the order in which Overpass returns the relations.
+BADGES={'circle_outline','circle','square','square_outline','rounded_outline','rounded'}
+def badge(tags):
+ value=tags.get('ogap:badge','').strip().lower()
+ return value if value in BADGES else None
+
+variants=collections.defaultdict(set)
+for rid,master in parents.items():
+ if rid in rels and (style:=badge(rels[rid]['tags'])):
+  variants[master['id']].add(style)
+
 routes=[];tracks={};skipped=[];groups={}
 colors=['#ee5565','#21ad89','#29adeb','#e8922d','#9571d9','#4499fb','#d77fb1']
 def link(s,i,terminal=False):
@@ -91,8 +103,13 @@ for rid,r in rels.items():
  if not re.fullmatch('#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})|red|blue|green|yellow|orange|purple|pink|brown|teal',tint,re.I):tint=colors[master.get('id',rid)%len(colors)]
  group=master.get('id',rid)
  if group not in groups:
+  if master:
+   style=badge(master['tags'])
+   if not style and len(variants[group])==1:style=next(iter(variants[group]))
+  else:style=badge(t)
   groups[group]=len(routes)
   routes.append(dict(mode=k,color=tint,ref=ref,name=name(master.get('tags',{})) or name(t) or ref or str(rid),relations=[]))
+  if style and style!='rounded':routes[-1]['badge']=style
  i=groups[group];routes[i]['relations'].append(str(rid))
  for wid,pts in ways.items():
   for j in range(0,len(pts)-1,63):

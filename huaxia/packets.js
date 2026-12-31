@@ -94,7 +94,7 @@ function materialize(){
   if(file.startsWith('l-')||file.startsWith('u-'))continue;
   const [rows,styles]=obj;
   for(const i in styles){
-   const [mode,color,ref]=styles[i];routes[i]={mode,color,ref}
+   const [mode,color,ref,badge]=styles[i];routes[i]={mode,color,ref,badge}
   }
   if(file.startsWith('s-')){
    const marks=packets.get('l-'+file.slice(2))?.[0];
