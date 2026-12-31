@@ -41,6 +41,7 @@ def query(name, body, xml=False, allow_empty=False):
             time.sleep(30*(attempt+1))
 
 def fetch_surfaces():
+    query('hx-land.json',AREA+'wr(area.a)[landuse]->.l;(wr.l[name];wr.l["name:zh"];wr.l["name:zh-Hans"];);out geom qt;')
     query('hx-surfaces.json',AREA+'(wr(area.a)[natural~"^(scrub|heath)$"];wr(area.a)[landuse~"^(orchard|vineyard)$"];wr(area.a)[leisure~"^(track|pitch)$"];wr(area.a)[aeroway~"^(runway|taxiway|apron|helipad)$"];);out geom;')
 
 def fetch():
@@ -134,7 +135,8 @@ if __name__=='__main__':
                 source=Path(sys.argv[1]).resolve()
                 for name in ['huaxia-boundary','hx-cities','hx-sites','hx-station','hx-members','hx-closed','hx-urban','hx-train','hx-bus']:
                     shutil.copy(source/(name+'.json'),'.')
-                if (source/'hx-surfaces.json').exists():shutil.copy(source/'hx-surfaces.json','.')
+                for layer in ('hx-surfaces.json','hx-land.json'):
+                    if (source/layer).exists():shutil.copy(source/layer,'.')
                 shutil.copy(source/'测试用地图/测试用地图3.osm','.')
             build()
             if len(sys.argv)==1:
