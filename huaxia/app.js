@@ -169,20 +169,45 @@ function placeStreetText(g,z,dark,boxes,seen,w,h){
  if(landNames.length)for(const {x,y,rx,ry} of anchors)boxes.push([x,y,rx,ry])
 }
 
+// Keep each badge and name in one collision box and one fade animation.
+const zoneGlyphs={
+ residential:new Path2D('M2 11L12 2L22 11L20.5 12.6L12 5L3.5 12.6Z M5 12L12 6L19 12V21H5Z M9 13H11.5V15.5H9Z M12.5 13H15V15.5H12.5Z M9 16.5H11.5V19H9Z M12.5 16.5H15V19H12.5Z'),
+ commercial:new Path2D('M2 21V9H9V3H21V21Z M4 12H7V14H4Z M4 16H7V18H4Z M11 6H14V9H11Z M16 6H19V9H16Z M11 11H14V14H11Z M16 11H19V14H16Z M11 16H14V19H11Z M16 16H19V19H16Z'),
+ retail:new Path2D('M3 8H21L22 21H2Z M7 8V7A5 5 0 0 1 17 7V8H15V7A3 3 0 0 0 9 7V8Z M7 11H9A3 3 0 0 0 15 11H17A5 5 0 0 1 7 11Z')
+};
+function drawZoneName(g,s){
+ g.save();
+ g.translate(s.x-s.textWidth/2-2,s.y);
+ g.scale(s.size/32,s.size/32);
+ g.beginPath();g.arc(0,0,15,0,Math.PI*2);
+ g.fillStyle=s.dark?'#383e50':'#fff';g.fill();
+ g.strokeStyle=s.dark?'#182130':'#dae0e7';g.lineWidth=2;g.stroke();
+ g.translate(-12,-12);g.fillStyle=s.color;g.fill(s.glyph,'evenodd');
+ g.restore();
+ g.font=s.font;g.lineWidth=s.outline;g.strokeStyle=s.halo;g.fillStyle=s.color;
+ const x=s.x+(s.size+4)/2;
+ g.strokeText(s.name,x,s.y);g.fillText(s.name,x,s.y)
+}
 let landNames=[];
 function placeLandNames(c,z,dark,boxes,seen,w,h){
  if(!landNames.length||z<11)return;
  const font='500 '+(z>=16?12:11)+'px '+mapTypeface(false);
  c.font=font;
- for(const {name,pos,min,key} of landNames){
+ for(const {name,pos,min,key,zone} of landNames){
   if(z<min||seen.has(name))continue;
   const {x,y}=map.project(pos);
   if(x<0||x>w||y<10||y>h-10)continue;
-  const half=c.measureText(name).width/2+5;
-  if(x<half||x>w-half||boxes.some(([a,b,r,ry=11])=>Math.abs(a-x)<r+half&&Math.abs(b-y)<ry+10))continue;
-  const s=placeSymbol(key,drawName,pos[0],pos[1],x,y);
+  const glyph=zone&&zoneGlyphs[zone],size=glyph?poiDiameter(z):0;
+  const textWidth=c.measureText(name).width,half=(textWidth+(glyph?size+4:0))/2+5;
+  const height=Math.max(10,size/2+1);
+  if(x<half||x>w-half||y<height||y>h-height||boxes.some(([a,b,r,ry=11])=>Math.abs(a-x)<r+half&&Math.abs(b-y)<ry+height))continue;
+  const s=placeSymbol(key,glyph?drawZoneName:drawName,pos[0],pos[1],x,y);
   s.font=font;s.name=name;s.outline=3;s.halo=dark?'#213044':'#faf8f3';s.color=dark?'#afc2d9':'#626975';
-  boxes.push([x,y,half]);seen.add(name)
+  if(glyph){
+   s.glyph=glyph;s.size=size;s.dark=dark;s.textWidth=textWidth;
+   s.color=zone==='retail'?(dark?'#ebcb72':'#956612'):(dark?'#bdc7db':'#53637c')
+  }
+  boxes.push([x,y,half,height]);seen.add(name)
  }
 }
 let cityLayout=null;
@@ -285,7 +310,7 @@ function refresh(cameraOrStyle=true){
    if(!name||z<min||ids.has(f.id))continue;
    const pos=f.geometry.coordinates;
    if(bounds.contains(pos)){
-    ids.add(f.id);landNames.push({name,pos,min,key:'land/'+f.id})
+    ids.add(f.id);landNames.push({name,pos,min,zone:f.properties.zone,key:'land/'+f.id})
    }
   }
   landNames.sort((a,b)=>a.min-b.min)
