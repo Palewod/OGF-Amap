@@ -39,6 +39,7 @@ ul{padding-left:20px;margin-bottom:0}li{margin:6px 0}
 <p>以一条橙色地铁线为例，在已有关系中填写以下标签。样式按钮只复制最后一行。</p>
 <pre><code id="example"></code></pre>
 <ul>
+<li>英文字母与数字使用 <a href="https://hyperos.mi.com/font/download">MiSans Demibold</a> 绘制。单字符保持正圆或正方形，多字符自动加宽。</li>
 <li>编号读取 <code>ref</code>，线路色读取 <code>colour</code>。实心底通常用白字，黄色和高亮底自动用黑字。描边样式统一白底黑字。</li>
 <li>双向线路建议在 <code>type=route_master</code> 上设置一次，优先于各方向。没有主关系时，在每个 <code>type=route</code> 上分别填写。无需修改车站或轨道。</li>
 <li>主关系没有有效样式时，各方向只有一种有效值就共用该值。冲突、未填或无法识别时使用实心圆角矩形。</li>
@@ -47,7 +48,7 @@ ul{padding-left:20px;margin-bottom:0}li{margin:6px 0}
 </ul>
 </section>
 </main>
-<script src="transit.js?v=m27"></script>
+<script src="transit.js?v=m28"></script>
 <script>
 const el=id=>document.getElementById(id);
 const tiles=[];
@@ -71,16 +72,16 @@ function render(){
   const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,3);
   canvas.width=w*d;canvas.height=h*d;
   const g=canvas.getContext('2d'),style=badgeStyles.get(id);
-  g.font='700 10px '+mapTypeface(false);g.textAlign='center';g.textBaseline='middle';
-  const metrics=measureBadge(g,ref),half=badgeHalf(metrics,style);
+  const number=routeLayout(g,ref,style),half=number.half;
   g.scale(d,d);g.translate(w/2,h/2);
   g.fillStyle=color;g.fillRect(-w/2,-1.5,w,3);
   const scale=Math.min(3,h/25,(w-24)/(half*2));g.scale(scale,scale);
-  drawRouteBadge(g,{x:0,y:0,style,ref,font:g.font,ink:routeInk(color),dark,metrics,half})
+  drawRouteBadge(g,{x:0,y:0,style,ref,ink:routeInk(color),dark,number})
  }
 }
 el('theme').onclick=()=>{dark=!dark;el('samples').classList.toggle('dark',dark);el('theme').setAttribute('aria-pressed',String(dark));el('theme').textContent=dark?'浅色预览':'深色预览';render()};
 el('ref').oninput=el('colour').oninput=render;
-window.addEventListener('resize',render);render()
+window.addEventListener('resize',render);render();
+loadBadgeArt().then(ok=>{if(ok)render()})
 </script>
 </body></html>

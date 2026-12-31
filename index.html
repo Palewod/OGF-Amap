@@ -106,7 +106,8 @@ button,input,header,aside,footer,nav,dialog,#stationCard,a,.maplibregl-ctrl{touc
 #stationServices{overflow:auto;max-height:min(36vh,300px);max-height:min(36dvh,300px);font-size:14px;overscroll-behavior:contain}
 #stationServices>div{display:flex;align-items:baseline;gap:10px;border-top:1px solid var(--rim);padding:10px 0 3px;overflow-wrap:anywhere}
 #stationServices b{padding:3px 7px;border-radius:6px;max-width:38%;flex-shrink:0}
-#stationServices b.shaped{box-sizing:border-box;display:grid;place-items:center;text-align:center;min-width:26px;min-height:26px;padding:5px 7px;line-height:16px}
+#stationServices b.shaped{display:block;padding:0;border-radius:0;font-size:0}
+#stationServices b.shaped canvas{display:block;max-width:100%;height:auto}
 #stationServices strong{display:block;white-space:normal;padding:0;font-size:14px}
 #stationServices a{color:inherit;display:inline-block;opacity:.8;padding:8px 10px 8px 0;font-size:13px}
 #stationServices button{background:var(--inner);color:inherit;margin-top:6px;padding:8px 12px;font:600 14px var(--mapfont);min-height:42px;white-space:normal;text-align:left;border-radius:12px;overflow-wrap:anywhere}
@@ -161,7 +162,7 @@ function finishStartup(){
 <div id="stationServices" aria-live="polite"></div></section>
 <dialog id="panel"><form><h3></h3><label><span></span><input type="search" autocomplete="off"></label><button class="primary">前往</button> <button type="button" id="share">分享位置</button><button type="button" id="api">返回全境</button><button type="button" id="closeBtn" aria-label="关闭">×</button><div id="results"></div></form></dialog>
 <script src="logo-rules.js?v=m15"></script><script src="custom-marks.js?v=m15"></script><script src="packets.js?v=m27"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m12"></script>
-<script src="national.js?v=m25"></script><script src="icons.js?v=m21"></script><script src="transit.js?v=m27"></script><script>
+<script src="national.js?v=m25"></script><script src="icons.js?v=m21"></script><script src="transit.js?v=m28"></script><script>
 const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
 
 const blocks=new Map(),blockSize=131072;
@@ -200,7 +201,7 @@ for(const [name,length] of Object.entries({"hx":609409,"hx-poi":181674,"hx-detai
 }
 maplibregl.addProtocol('pmtiles',protocol.tile);
 let theme='dark',transitMode=false;
-const src=name=>({type:'vector',url:'pmtiles://'+new URL(name+'.pmtiles',document.baseURI).href,attribution:'<a href="https://opengeofiction.net/copyright">© OpenGeofiction contributors · ODbL</a>'});
+const src=name=>({type:'vector',url:'pmtiles://'+new URL(name+'.pmtiles',document.baseURI).href,attribution:'<a href="https://opengeofiction.net/copyright">© OpenGeofiction contributors · ODbL</a> · <a href="https://hyperos.mi.com/font/download">MiSans</a>'});
 const is=(...k)=>['in',['get','kind'],['literal',k]];
 const detail=(id,type,layer,filter,paint)=>({id,type,source:'openmaptiles','source-layer':layer,filter,paint});
 const fill=(id,color,opacity=1)=>detail(id,'fill','areas',is(id),{'fill-color':color,'fill-opacity':opacity});
@@ -257,6 +258,6 @@ map.on('style.load',()=>{
 map.on('zoomend',addDetails);
 preferDetailedBuildings(map);map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
-<script src="fflate.js?v=082"></script><script src="station.js?v=m27"></script><script src="app.js?v=f2c15df216674f2e&ui=m26"></script></html>
+<script src="fflate.js?v=082"></script><script src="station.js?v=m28"></script><script src="app.js?v=f2c15df216674f2e&ui=m26"></script></html>
 
 

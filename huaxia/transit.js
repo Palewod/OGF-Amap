@@ -137,45 +137,109 @@ function badgeText(g,s,x,y){
  g.font=s.font;g.textAlign='center';g.textBaseline='middle';
  g.fillText(s.ref,x+s.metrics.dx,y+s.metrics.dy)
 }
-// The default badge retains its original dimensions and theme halo.
+// MiSans Demibold route-number artwork. Fetch once, only when a number is visible.
+// Station cards and the guide share the same layout as the map.
 const badgeStyles=new Map([
  ['circle_outline',{radius:9,outline:true}],['circle',{radius:9}],
  ['square',{radius:0}],['square_outline',{radius:0,outline:true}],
- ['rounded_outline',{radius:5,outline:true}]
+ ['rounded_outline',{radius:4.032,outline:true}]
 ]);
-function badgeHalf(metrics,style){
- if(!style)return Math.max(8,metrics.width/2+4)
- // Keep single letters and digits circular/square. Extend only wider labels.
- return metrics.width<=10.5?9:metrics.width/2+(style.radius===9?5:4)
+const routeLayouts=new Map();
+let badgeArt,artRequest;
+function loadBadgeArt(){
+ if(!artRequest)artRequest=fetch('badge-art.json?v=1').then(async response=>{
+  if(!response.ok)throw Error('Badge artwork unavailable');
+  const {letters,image}=await response.json(),white=new Image();
+  white.src=image;await white.decode();
+  badgeArt={white,letters};
+  routeLayouts.clear();
+  if(typeof labels==='function')labels();
+  return true
+ }).catch(()=>false);
+ return artRequest
+}
+function darkBadgeArt(){
+ if(!badgeArt.black){
+  const c=document.createElement('canvas'),src=badgeArt.white;
+  c.width=src.width;c.height=src.height;
+  const g=c.getContext('2d');g.drawImage(src,0,0);
+  g.globalCompositeOperation='source-in';g.fillStyle='#070809';g.fillRect(0,0,c.width,c.height);
+  badgeArt.black=c
+ }
+ return badgeArt.black
+}
+function routeLayout(g,ref,style){
+ const circle=style?.radius===9,outline=!!style?.outline;
+ const key=(circle?'c':outline?'o':'s')+ref;
+ let result=routeLayouts.get(key);
+ if(result)return result;
+ const single=ref.length===1,latin=/^[A-Za-z0-9]+$/.test(ref);
+ if(latin&&!badgeArt)loadBadgeArt();
+ const margin=circle?.27:outline?.186:.133;
+ const target=18*(circle ? .514 : .577);
+ if(latin&&badgeArt){
+  // Each record contains the source rectangle, baseline offset and advance.
+  const pieces=[];let pen=0,left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+  for(const ch of ref){
+   const tile=badgeArt.letters[ch],x=pen+tile[4],y=tile[5];
+   pieces.push({tile,x,y});pen+=tile[6];
+   left=Math.min(left,x);right=Math.max(right,x+tile[2]);
+   top=Math.min(top,y);bottom=Math.max(bottom,y+tile[3])
+  }
+  const scale=Math.min(target/(bottom-top),single?18*(circle?.62:.695)/(right-left):.25);
+  for(const piece of pieces){
+   piece.x=(piece.x-(left+right)/2)*scale;
+   piece.y=(piece.y-(top+bottom)/2)*scale
+  }
+  result={pieces,scale,width:(right-left)*scale}
+ }else{
+  g.save();g.font='700 13px '+mapTypeface(false);g.textAlign='center';g.textBaseline='middle';
+  const metrics=measureBadge(g,ref);
+  result={font:g.font,metrics,width:metrics.width};g.restore()
+ }
+ result.half=single?9:Math.max(9,result.width/2+18*margin);
+ if(routeLayouts.size>=256)routeLayouts.clear();
+ routeLayouts.set(key,result);
+ return result
 }
 function placeRouteBadges(g,candidates,boxes){
  const used=[];
- g.font='700 10px '+mapTypeface(false);
  candidates.sort((a,b)=>a.score-b.score);
  for(const p of candidates){
   const {x,y,ref,color}=p;
   if(used.some(q=>Math.hypot(q.x-x,q.y-y)<(q.ref===ref&&q.color===color?525:125)))continue;
-  const metrics=measureBadge(g,ref),style=badgeStyles.get(p.badge),half=badgeHalf(metrics,style);
+  const style=badgeStyles.get(p.badge),layout=routeLayout(g,ref,style),half=layout.half;
   if(x-half<4||x+half>innerWidth-4||boxes.some(([u,v,r])=>Math.abs(x-u)<r+half+5&&Math.abs(y-v)<23))continue;
   const pos=map.unproject([x,y]);
   const s=placeSymbol(p.key,drawRouteBadge,pos.lng,pos.lat,x,y);
-  s.style=style;s.half=half;s.metrics=metrics;s.ref=ref;s.ink=routeInk(color);s.font=g.font;s.dark=p.dark;
+  s.style=style;s.number=layout;s.ref=ref;s.ink=routeInk(color);s.dark=p.dark;
   boxes.push([x,y,half+3]);used.push(p)
  }
 }
+function badgePlate(g,half,r,expand,color){
+ g.beginPath();
+ g.roundRect(-half-expand,-9-expand,2*(half+expand),18+2*expand,r?Math.max(0,r+expand):0);
+ g.fillStyle=color;g.fill()
+}
 function drawRouteBadge(g,s){
- const style=s.style,outline=style?.outline;
- const h=style?9:7.5,r=style?style.radius:4.5;
- g.save();
- // Draw the coloured frame inside the badge so its hit box stays fixed.
- g.beginPath();g.roundRect(s.x-s.half,s.y-h,s.half*2,h*2,r);
- g.fillStyle=s.ink.color;g.fill();
- g.lineWidth=style?1:1.5;g.strokeStyle=s.dark?'#101927':'#fff';g.stroke();
- if(outline){
-  g.beginPath();g.roundRect(s.x-s.half+1.8,s.y-h+1.8,s.half*2-3.6,h*2-3.6,Math.max(0,r-1.8));
-  g.fillStyle='#fff';g.fill()
+ const {style,number,ink}=s,outline=style?.outline,r=style?.radius??4.032;
+ const black=outline||ink.text==='#000';
+ g.save();g.translate(s.x,s.y);
+ if(s.dark!=null)badgePlate(g,number.half,r,1.08,s.dark?'#101927':'#fff');
+ badgePlate(g,number.half,r,0,ink.color);
+ if(outline)badgePlate(g,number.half,r,-1.71,'#fff');
+ if(number.pieces){
+  const sheet=black?darkBadgeArt():badgeArt.white,k=number.scale;
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  for(const {tile,x,y} of number.pieces){
+   g.drawImage(sheet,tile[0],tile[1],tile[2],tile[3],x,y,tile[2]*k,tile[3]*k)
+  }
+ }else{
+  g.fillStyle=black?'#070809':'#fff';
+  const k=Math.min(1,(number.half*2-5)/number.width);
+  g.scale(k,k);badgeText(g,{...number,ref:s.ref},0,0)
  }
- g.fillStyle=outline?'#000':s.ink.text;badgeText(g,s,s.x,s.y);g.restore()
+ g.restore()
 }
 function placeExits(g,rows,X,Y,w,h,z,boxes){
  const size=Math.min(16,12+(z-16.5)*1.5);

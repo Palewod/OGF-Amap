@@ -9,6 +9,28 @@ function closeStation(){
  clearRoute();stopRequest?.abort();stopRequest=null;
  $('stationCard').hidden=true
 }
+function stationBadge(badge,line,ink){
+ const ref=line.ref?.trim();
+ badge.textContent=ref||stopMode[line.mode]||'线路';
+ if(!ref||ref.length>8){
+  badge.style.backgroundColor=ink.color;badge.style.color=ink.text;
+  return
+ }
+ const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
+ const style=badgeStyles.get(line.badge);
+ canvas.setAttribute('aria-hidden','true');
+ badge.className='shaped';badge.append(canvas);
+ function paint(){
+  const number=routeLayout(g,ref,style),d=Math.min(devicePixelRatio,3);
+  const width=Math.ceil(number.half*26/9);
+  canvas.width=Math.round(width*d);canvas.height=Math.round(26*d);
+  canvas.style.width=width+'px';
+  g.translate(canvas.width/2,canvas.height/2);g.scale(canvas.height/18,canvas.height/18);
+  drawRouteBadge(g,{x:0,y:0,style,number,ref,ink})
+ }
+ paint();
+ if(!badgeArt&&/^[a-z0-9]+$/i.test(ref))loadBadgeArt().then(ok=>{if(ok&&canvas.isConnected)paint()})
+}
 function showStation(stop){
  if(stop.members){
   closeStation();
@@ -37,17 +59,7 @@ function showStation(stop){
     const row=serviceButton('',()=>selectRoute(stop,line,String(ref)));
     row.className='service';
     const badge=document.createElement('b'),title=document.createElement('span'),detail=document.createElement('small');
-    badge.style.backgroundColor=ink.color;badge.style.color=ink.text;
-    const style=line.ref&&badgeStyles.get(line.badge);
-    if(style){
-     badge.className='shaped';
-     badge.style.borderRadius=style.radius===9?'99px':style.radius?'7px':'0';
-     if(style.outline){
-      badge.style.backgroundColor='#fff';badge.style.color='#000';
-      badge.style.boxShadow='inset 0 0 0 2.5px '+ink.color
-     }
-    }
-    badge.textContent=line.ref||stopMode[line.mode]||'线路';
+    stationBadge(badge,line,ink);
     title.textContent=line.name||stopMode[line.mode]||'未命名线路';
     detail.textContent=(stopMode[line.mode]||'线路')+' · 关系 '+ref;
     title.append(detail);row.append(badge,title,'›');out.append(row)
