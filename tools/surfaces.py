@@ -69,7 +69,10 @@ def build_surfaces(pack,xy,hx):
             if not hx.intersects(point):continue
             # Projected width in pixels determines when a label has room.
             z=max(11,min(18,math.ceil(math.log2(max(55,len(name)*10)/(512*math.sqrt(poly.area))))))
-            rows.append(('land_names',point,{'name':name,'z':z},min(z,14)))
+            attrs={'name':name,'z':z}
+            if tags.get('landuse') in ('commercial','retail','residential'):
+                attrs['zone']=tags['landuse']
+            rows.append(('land_names',point,attrs,min(z,14)))
             count+=1
         assert count, 'No land-use labels generated'
         print('Land-use labels',count,flush=True)

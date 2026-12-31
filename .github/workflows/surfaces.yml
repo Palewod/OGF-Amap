@@ -1,4 +1,4 @@
-name: Rebuild land use, labels and airfield tiles
+name: Rebuild land use, POI labels and airfield tiles
 on:
   workflow_dispatch:
   push:
