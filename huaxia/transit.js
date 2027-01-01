@@ -295,11 +295,11 @@ function drawExit(g,s){
  g.restore()
 }
 
-function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen,background=false){
+function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen,background=false,linesOnly=false){
  const {routes,tracks,stops}=network;
  const halo=dark?'#142338':'#f9fcff';
  g.save();g.lineCap=g.lineJoin='round';
- const badges=!background&&z>=14.5?[]:null;
+ const badges=!linesOnly&&!background&&z>=14.5?[]:null;
  const runs=[],clip=map.getPitch()>0?transitClipper(w,h):p=>[p];
  for(const track of tracks){
   const source=track.p,limit=z<15?2:4;
@@ -331,7 +331,7 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen,background=false){
  }
  runs.sort((a,b)=>Number(a.tram)-Number(b.tram)||a.id-b.id);
  railFrame={runs,halo,z,badges,background};
- if(background){g.restore();return}
+ if(linesOnly||background){g.restore();return}
  g.globalAlpha=1;
  const factor=Math.min(1.16,Math.max(.95,symbolScale(z))),startBox=boxes.length;
  g.scale(factor,factor);w/=factor;h/=factor;

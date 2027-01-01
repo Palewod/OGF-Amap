@@ -34,20 +34,20 @@ const packets=new Map();
 let packetTimer=0;
 function packetWindow(){
  const z=map.getZoom(),need=(transitMode||selectedRoute?.showRail)&&z>=3;
- if(!need&&z<14)return [];
+ if(!need&&(textHidden||z<14))return [];
  if(z<9)return ['overview'];
- if(z>=14)userMarks.start();
+ if(!textHidden&&z>=14)userMarks.start();
  const b=map.getBounds(),files=[],logos=[];
  for(let x=Math.floor(2*b.getWest());x<=Math.floor(2*b.getEast());x++)
  for(let y=Math.floor(2*b.getSouth());y<=Math.floor(2*b.getNorth());y++){
   const k=x+'_'+y,groups=cellIndex?.[k];
-  if(z>=14&&logoCells.has(k))logos.push('l-'+k);
+  if(!textHidden&&z>=14&&logoCells.has(k))logos.push('l-'+k);
   if(transitMode&&z>=14&&facilityCells.has(k))logos.push('f-'+k);
-  if(z>=14&&userMarks.byCell.has(k))logos.push(...userMarks.byCell.get(k));
+  if(!textHidden&&z>=14&&userMarks.byCell.has(k))logos.push(...userMarks.byCell.get(k));
   if(!groups)continue;
   if(need&&groups.includes('r'))files.push('r-'+k);
-  if(z>=(transitMode?11.5:14)&&groups.includes('s'))files.push('s-'+k);
-  if(z>=16.5&&groups.includes('e'))files.push('e-'+k);
+  if(!textHidden&&z>=(transitMode?11.5:14)&&groups.includes('s'))files.push('s-'+k);
+  if(!textHidden&&z>=16.5&&groups.includes('e'))files.push('e-'+k);
   if(transitMode&&z>=14&&groups.includes('a'))files.push('a-'+k)
  }
  return files.concat(logos)
@@ -170,7 +170,7 @@ function requestPackets(force=false){
 }
 async function loadWindow(force){
  const z=map.getZoom();
- if(z>=9&&(transitMode||selectedRoute?.showRail||z>=14)&&!cellIndex){
+ if(z>=9&&(transitMode||selectedRoute?.showRail||(!textHidden&&z>=14))&&!cellIndex){
   if(dataRequests.has('index'))return;
   const job=data('transit/index',undefined,'-e1');
   dataRequests.set('index',job);

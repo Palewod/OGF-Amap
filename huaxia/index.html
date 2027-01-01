@@ -127,6 +127,11 @@ button,input,header,aside,footer,nav,dialog,#stationCard,a,.maplibregl-ctrl{touc
 #drawing svg{width:20px;height:20px;color:#299aff}
 @media(max-width:640px){#drawing{inset:10px auto auto 10px}body.folded #drawing{left:78px;width:min(282px,calc(100vw - 136px))}}
 #layerMenu img{touch-action:manipulation}
+#layerMenu #textToggle{align-items:center;min-height:44px;margin:6px 0 -5px;padding:4px 2px 0;border-top:1px solid var(--rim);font-size:14px;font-weight:600;cursor:pointer}
+#layerMenu #hideText{appearance:none;-webkit-appearance:none;width:42px;height:24px;margin:0;border-radius:15px;background:#8291a480;cursor:pointer}
+#hideText:checked{background:#087bf7!important}
+#hideText::before{content:'';display:block;width:18px;height:18px;margin:3px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003}
+#hideText:checked::before{transform:translateX(18px)}
 #mapLoading{position:fixed;z-index:4;left:50%;top:46%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:12px 16px;border:1px solid var(--rim);border-radius:24px;color:var(--ink);background:var(--glass);box-shadow:0 3px 18px #0002;font-size:13px;white-space:nowrap;pointer-events:none;animation:revealLoader .15s .22s both}
 .progressRing{width:21px;height:21px;border-radius:50%;border:2.5px solid #5c9eda50;border-left-color:#52abff;border-top-color:#52abff;animation:spinLoader .86s linear infinite}
 #retryMap{pointer-events:auto;padding:5px 9px;background:var(--inner);font-size:12px}
@@ -147,7 +152,8 @@ button,input,header,aside,footer,nav,dialog,#stationCard,a,.maplibregl-ctrl{touc
 <button id="drive"><img alt="" src="drive-thumb.png">公路</button>
 <button id="transit"><img alt="" src="transit-thumb.png">公共交通</button></div>
 <button hidden id="retryTransit" style="width:100%;min-height:44px">重新加载交通数据</button>
-<button id="online">全境</button><label for="iconSize">图标大小<output id="sizeText">16 px</output></label><input type="range" id="iconSize" min="12" max="26" value="16"></section></nav>
+<button id="online">全境</button><label for="iconSize">图标大小<output id="sizeText">16 px</output></label><input type="range" id="iconSize" min="12" max="26" value="16">
+<label id="textToggle">隐藏文字<input type="checkbox" role="switch" id="hideText" autocomplete="off"></label></section></nav>
 <div id="mapLoading" role="status" aria-live="polite">
  <span class="progressRing" role="progressbar" aria-label="地图加载进度"></span>
  <span id="loadText">正在加载地图</span>
@@ -188,8 +194,8 @@ function finishStartup(){
  }
 }
 </script>
-<script src="logo-rules.js?v=m15"></script><script src="custom-marks.js?v=m15"></script><script src="packets.js?v=m31"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m31"></script>
-<script src="national.js?v=m31"></script><script src="icons.js?v=m21"></script><script src="transit.js?v=m30"></script><script>
+<script src="logo-rules.js?v=m15"></script><script src="custom-marks.js?v=m15"></script><script src="packets.js?v=m32"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m31"></script>
+<script src="national.js?v=m31"></script><script src="icons.js?v=m21"></script><script src="transit.js?v=m32"></script><script>
 const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
 
 const blocks=new Map(),blockSize=131072;
@@ -285,6 +291,6 @@ map.on('style.load',()=>{
 map.on('zoomend',addDetails);
 preferDetailedBuildings(map);map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
-<script src="fflate.js?v=082"></script><script src="station.js?v=m28"></script><script src="app.js?v=665f6370a2e07be1&ui=m31"></script></html>
+<script src="fflate.js?v=082"></script><script src="station.js?v=m28"></script><script src="app.js?v=665f6370a2e07be1&ui=m32"></script></html>
 
 

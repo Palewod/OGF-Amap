@@ -1,3 +1,4 @@
+let textHidden=false;
 const symbolScale=z=>2**((z-16)*.085);
 const panel=$('panel'),input=panel.querySelector('input'),menu=$('layerMenu');
 let canvasStats={},pending,items=[],iconSize=16,paintPois=()=>{},poiRows=[],searchIndex,toast;
@@ -6,6 +7,7 @@ function notify(text,ms=2200){
  if(ms)toast=setTimeout(()=>$('notice').hidden=true,ms)
 }
 function rebuild(){
+ if(textHidden)return;
  paintPois=poiRenderer({pois:poiRows,stops:network.stops,groups:network.groups,branded:network.branded})
 }
 // Layout and animation share the label canvas. Only accepted symbols and
@@ -219,7 +221,7 @@ function paintLabels(){
  c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3;c.strokeStyle=dark?'#1d2a40':'#fff';
  const boxes=[],seen=new Set(),used=new Map();
  // Reserve the fixed navigation controls in the label collision grid.
- for(const id of ['header','aside','#themes','#north','#layerToggle','footer','.maplibregl-ctrl-attrib','.maplibregl-ctrl-scale']){
+ if(!textHidden)for(const id of ['header','aside','#themes','#north','#layerToggle','footer','.maplibregl-ctrl-attrib','.maplibregl-ctrl-scale']){
   const el=document.querySelector(id);if(!el||el.hidden)continue;
   const rect=el.getBoundingClientRect();
   for(let y=rect.top;y<=rect.bottom+8;y+=14)boxes.push([rect.left+rect.width/2,y,rect.width/2+4])
@@ -230,9 +232,10 @@ function paintLabels(){
  const X=(x,y)=>project(x,y).x,Y=(x,y)=>project(x,y).y;
  if((selectedRoute?selectedRoute.showRail:transitMode)&&z>=3){
   const tracks=network.tracks.filter(q=>q.box[0]<=r&&q.box[2]>=l&&q.box[1]<=t&&q.box[3]>=b);
-  const stops=selectedRoute||z<11.5?[]:(z<splitZoom&&network.groups||network.stops).filter(({mode,p:[x,y]})=>mode!=='bus'&&mode!=='ferry'&&x>=l&&x<=r&&y>=b&&y<=t);
-  c.save();drawTransit(c,{...network,tracks,stops},X,Y,w,h,z,dark,boxes,seen,!!selectedRoute);c.restore()
+  const stops=textHidden||selectedRoute||z<11.5?[]:(z<splitZoom&&network.groups||network.stops).filter(({mode,p:[x,y]})=>mode!=='bus'&&mode!=='ferry'&&x>=l&&x<=r&&y>=b&&y<=t);
+  c.save();drawTransit(c,{...network,tracks,stops},X,Y,w,h,z,dark,boxes,seen,!!selectedRoute,textHidden);c.restore()
  }
+ if(textHidden){renderSymbols(true);return}
  if(selectedRoute){
   serviceLabels(c,boxes,w,h,dark);
   renderSymbols(true);return
@@ -295,7 +298,7 @@ function refresh(cameraOrStyle=true){
  if(pending)return;
  pending=setTimeout(()=>{
  pending=0;
- if(map.isMoving())return;
+ if(map.isMoving()||textHidden)return;
  const z=map.getZoom(),query=(sourceLayer,s='openmaptiles')=>map.getSource(s)?map.querySourceFeatures(s,{sourceLayer}):[];
 
  if(streetDirty&&map.getLayer('hx-transportation_name')){
@@ -396,6 +399,17 @@ $('plus').onclick=()=>map.zoomIn();$('minus').onclick=()=>map.zoomOut();$('north
 $('drive').onclick=()=>{changeLayer(false);showMenu(false)};
 $('transit').onclick=()=>{changeLayer(true);showMenu(false)};
 $('themes').onclick=()=>{theme=theme==='dark'?'bright':'dark';applyTheme()};
+$('hideText').onchange=e=>{
+ textHidden=e.target.checked;
+ resetLabels();
+ streetDirty=true;cityLayout=null;
+ if(textHidden){
+  streetLabels=[];items=[];landNames=[];poiRows=[];paintPois=()=>{}
+ }else{
+  rebuild();refresh(false)
+ }
+ requestPackets();labels()
+};
 $('iconSize').oninput=e=>{iconSize=+e.target.value;$('sizeText').textContent=iconSize+' px';labels()};
 function jump(x,y,z=17.8){panel.close();map.easeTo({center:[x/1e6,y/1e6],zoom:z,duration:550})}
 function results(){
