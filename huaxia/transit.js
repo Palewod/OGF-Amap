@@ -79,6 +79,24 @@ function strokeTracks(g,{runs,halo,background}){
  }
  g.restore()
 }
+// Some services have separate direction relations with no shared route_master.
+// A matching colour alone does not identify the same line.
+function singleRouteColor(stop,routes){
+ let line;
+ const members=stop.members;
+ for(let i=0;i<(members?members.length:1);i++){
+  const ids=(members?members[i]:stop).routes;
+  if(!ids)continue;
+  for(const id of ids){
+   const next=routes[id];
+   if(!next?.color)return null;
+   if(!line)line=next;
+   else if(next!==line&&(!line.ref?.trim()||line.ref!==next.ref||line.mode!==next.mode||
+    routeInk(line.color).color!==routeInk(next.color).color))return null
+  }
+ }
+ return line?routeInk(line.color).color:null
+}
 function drawRailMarker(g,s){
  g.save();g.translate(s.x,s.y);g.scale(s.factor,s.factor);
  if(s.dx||s.dy){
@@ -86,7 +104,8 @@ function drawRailMarker(g,s){
   g.moveTo(-s.dx/s.factor,-s.dy/s.factor);g.lineTo(0,0);g.stroke()
  }
  if(s.small){
-  g.fillStyle='#f8fafc';g.strokeStyle='#172335';g.lineWidth=1.8;
+  g.fillStyle=s.dotColor||'#f8fafc';
+  g.strokeStyle=s.dotColor?s.dotRim:'#172335';g.lineWidth=s.dotColor?1.1:1.8;
   g.beginPath();g.arc(0,0,s.size*(s.tram ? .16 : .2),0,Math.PI*2);g.fill();g.stroke()
  }else drawStopIcons(g,s.stop,0,0,s.size,false);
  g.restore()
@@ -339,6 +358,8 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen,background=false){
   const key='rail/'+stop.id+(small?'/dot':'/icon');
   const s=placeSymbol(key,drawRailMarker,stop.p[0]/1e6,stop.p[1]/1e6,px*factor,py*factor,x*factor,y*factor);
   s.stop=stop;s.factor=factor;s.size=size;s.hitHeight=Math.max(15,radius*factor);s.small=small;s.tram=tram;s.hitWidth=Math.max(15,extent*factor);
+  s.dotColor=small?singleRouteColor(stop,routes):null;
+  s.dotRim=dark?'#172335':'#fff';
   s.leader=dark?'#abcbfa':'#456ba7';
   labels.push({x,y,stop,tram,small,key,px,py,extent,radius})
  }
