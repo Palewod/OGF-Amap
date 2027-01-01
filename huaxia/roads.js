@@ -1,4 +1,13 @@
 // Theme is resolved at paint time, independently of cached transport geometry.
+// One filter for the vector style and the high-zoom road canvas.
+const surfaceRail=['all',
+ ['!=',['get','brunnel'],'tunnel'],['!=',['get','location'],'underground'],
+ ['in',['to-string',['get','tunnel']],['literal',['','no','false','0']]],
+ ['>=',['to-number',['get','layer'],0],0],
+ ['any',['all',['!=',['get','subclass'],'subway'],['!=',['get','railway'],'subway'],['!=',['get','kind'],'metro']],
+  ['==',['get','brunnel'],'bridge'],['==',['get','location'],'surface'],
+  ['==',['get','bridge'],'yes'],['>',['to-number',['get','layer'],0],0]]
+];
 const nightInk={
  '#818b96':'#252c3b','#d9dde1':'#435267','#ffffff':'#929eaf','#ffea80':'#b6a172',
  '#f8fafb':'#a6b3c3','#c6cbd0':'#35505d','#9da5ad':'#263846','#505c68':'#172734','#b9c2ca':'#64808c'
@@ -29,7 +38,7 @@ function drawOnlineRoads(){
  const mpp=1/(scale*mc(map.getCenter()).meterInMercatorCoordinateUnits());
  const ways=[],seen=new Set(),signals={};for(const e of map.querySourceFeatures('openmaptiles',{sourceLayer:'signals'}))signals[e.properties.node]={tags:e.properties};
  const features=map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation',
-  filter:['any',['has','highway'],['has','railway'] ]});
+  filter:['any',['has','highway'],transitMode?['has','railway']:['all',['has','railway'],surfaceRail]]});
  // Use the original OGF tags wherever available.
  const detailedRoads=features.some(f=>f.properties.refs);
  // An overzoomed parent lacks the shared nodes and signal tags. Do not

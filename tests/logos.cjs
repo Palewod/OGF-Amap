@@ -31,7 +31,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.waitForFunction(k=>logoImages.get(k)?.naturalWidth&&placedLabels.some(s=>(s.logo||s.stop?.logo)===k),logo,{timeout:14000});
   await snap(key);
   assert(await p.evaluate(()=>network.stops.every(s=>s.name.trim())));
-  if(key==='train11')assert.equal(await p.evaluate(()=>network.groups.filter(s=>s.name==='高钢').length),2)
+  if(key==='train11')assert.equal(await p.evaluate(()=>network.groups.find(s=>s.name==='高钢')?.members?.length),2)
  }
  assert.deepEqual(errors,[])
  }finally{await b.close()}

@@ -110,7 +110,8 @@ function nationalPoints(unique,query,z,bounds){
  }
 }
 function nationalRoads(){
- return map.querySourceFeatures(nation,{sourceLayer:'transportation'}).flatMap(f=>{
+ return map.querySourceFeatures(nation,{sourceLayer:'transportation',
+  filter:transitMode?undefined:['any',['!', ['in',['get','class'],['literal',['rail','transit']]]],surfaceRail]}).flatMap(f=>{
   const p=f.properties;
   if(!['rail','transit','service','minor','secondary','tertiary','motorway','trunk','primary','busway'].includes(p.class))return [];
   const railway=['rail','transit'].includes(p.class)?p.subclass||'rail':undefined;

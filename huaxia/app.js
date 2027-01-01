@@ -348,7 +348,17 @@ function registerPaints(){
   paints.push([layer.id,key,map.getPaintProperty(layer.id,key)])
  }
 }
+const railFilters=new Map();
 function roadOpacity(){
+ for(const id of ['rail','hx-rail','hx-ties']){
+  if(!map.getLayer(id))continue;
+  if(!railFilters.has(id))railFilters.set(id,map.getFilter(id));
+  const filter=railFilters.get(id);
+  map.setFilter(id,transitMode?filter:['all',filter,surfaceRail])
+ }
+ for(const id of ['stationArea','hx-stations','hx-station-line','hx-station-platform']){
+  if(map.getLayer(id))map.setLayoutProperty(id,'visibility',transitMode?'visible':'none')
+ }
  for(const id of ['street','major','avenue','hx-major','hx-street','hx-avenue']){
   if(map.getLayer(id))map.setPaintProperty(id,'line-opacity',transitMode?.84:['interpolate',['linear'],['zoom'],16,1,17,.22])
  }

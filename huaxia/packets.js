@@ -42,13 +42,13 @@ function packetWindow(){
  for(let y=Math.floor(2*b.getSouth());y<=Math.floor(2*b.getNorth());y++){
   const k=x+'_'+y,groups=cellIndex?.[k];
   if(z>=14&&logoCells.has(k))logos.push('l-'+k);
-  if(z>=14&&facilityCells.has(k))logos.push('f-'+k);
+  if(transitMode&&z>=14&&facilityCells.has(k))logos.push('f-'+k);
   if(z>=14&&userMarks.byCell.has(k))logos.push(...userMarks.byCell.get(k));
   if(!groups)continue;
   if(need&&groups.includes('r'))files.push('r-'+k);
   if(z>=(transitMode?11.5:14)&&groups.includes('s'))files.push('s-'+k);
   if(z>=16.5&&groups.includes('e'))files.push('e-'+k);
-  if(z>=14&&groups.includes('a'))files.push('a-'+k)
+  if(transitMode&&z>=14&&groups.includes('a'))files.push('a-'+k)
  }
  return files.concat(logos)
 }
@@ -58,7 +58,8 @@ const splitZoom=15.75;
 function stationGroups(stops){
  const buckets=new Map(),out=[];
  for(const stop of stops){
-  const key=stop.mode+'/'+stop.name;
+  // Rail modes share a bucket. Never merge them with bus or ferry stops.
+  const key=(stop.mode==='bus'||stop.mode==='ferry'?stop.mode:'rail')+'/'+stop.name;
   let list=buckets.get(key);
   if(!list)buckets.set(key,list=[]);
   const [x,y]=stop.p,cos=Math.cos(y*Math.PI/180e6);
@@ -68,7 +69,9 @@ function stationGroups(stops){
  }
  return out.map(members=>{
   if(members.length===1)return members[0];
-  const {name,mode}=members[0],p=[0,0];
+  const {name}=members[0],p=[0,0];
+  // Mixed interchanges use the earliest visible member's zoom tier.
+  const mode=(members.find(s=>s.mode!=='tram'&&s.mode!=='light_rail')||members.find(s=>s.mode!=='tram')||members[0]).mode;
   for(const s of members){p[0]+=s.p[0];p[1]+=s.p[1]}
   p[0]/=members.length;p[1]/=members.length;
   return {name,mode,p,members,id:'group-'+members.map(s=>s.id).sort().join('-'),
@@ -82,6 +85,7 @@ function materialize(){
  const routes={},tracks=[],stops=[],exits=[],shapes=[],seen=new Set(),areaIds=new Set(),areas=[];
  for(const [file,obj] of packets){
   if(file.startsWith('e-')){for(const row of obj)exits.push(row);continue}
+  if(!transitMode&&(file.startsWith('a-')||file.startsWith('f-')))continue;
   if(file.startsWith('a-')){
    areas.push(file);
    for(const [id,ring] of obj)if(!areaIds.has(id)){
