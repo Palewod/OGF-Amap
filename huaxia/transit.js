@@ -202,17 +202,19 @@ function routeLayout(g,ref,style){
  routeLayouts.set(key,result);
  return result
 }
+// Keep guide samples and station cards at their own sizes.
+const mapBadgeScale=14/18;
 function placeRouteBadges(g,candidates,boxes){
  const used=[];
  candidates.sort((a,b)=>a.score-b.score);
  for(const p of candidates){
   const {x,y,ref,color}=p;
   if(used.some(q=>Math.hypot(q.x-x,q.y-y)<(q.ref===ref&&q.color===color?525:125)))continue;
-  const style=badgeStyles.get(p.badge),layout=routeLayout(g,ref,style),half=layout.half;
+  const style=badgeStyles.get(p.badge),layout=routeLayout(g,ref,style),half=layout.half*mapBadgeScale;
   if(x-half<4||x+half>innerWidth-4||boxes.some(([u,v,r])=>Math.abs(x-u)<r+half+5&&Math.abs(y-v)<23))continue;
   const pos=map.unproject([x,y]);
   const s=placeSymbol(p.key,drawRouteBadge,pos.lng,pos.lat,x,y);
-  s.style=style;s.number=layout;s.ref=ref;s.ink=routeInk(color);s.dark=p.dark;
+  s.style=style;s.number=layout;s.ref=ref;s.ink=routeInk(color);s.dark=p.dark;s.onRoute=true;
   boxes.push([x,y,half+3]);used.push(p)
  }
 }
@@ -225,9 +227,11 @@ function drawRouteBadge(g,s){
  const {style,number,ink}=s,outline=style?.outline,r=style?.radius??4.032;
  const black=outline||ink.text==='#000';
  g.save();g.translate(s.x,s.y);
- if(s.dark!=null)badgePlate(g,number.half,r,1.08,s.dark?'#101927':'#fff');
+ if(s.onRoute)g.scale(mapBadgeScale,mapBadgeScale);
+ if(s.dark!=null)badgePlate(g,number.half,r,s.onRoute?1.6:1.08,s.dark?'#101927':'#fff');
  badgePlate(g,number.half,r,0,ink.color);
  if(outline)badgePlate(g,number.half,r,-1.71,'#fff');
+ if(s.onRoute&&s.ref.length===1)g.scale(.9,.9);
  if(number.pieces){
   const sheet=black?darkBadgeArt():badgeArt.white,k=number.scale;
   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
