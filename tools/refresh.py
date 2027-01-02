@@ -4,7 +4,7 @@ import gzip, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 import xml.etree.ElementTree as ET
 from urllib.parse import urlencode
 from partition import partition
-import logos, facilities
+import logos, facilities, ferries
 
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
@@ -58,6 +58,7 @@ def fetch():
     query('hx-facilities.json',AREA+facilities.QUERY)
     query('hx-rail-operators.json',AREA+'(rel(area.a)[type=route][route=railway];rel(area.a)[type=route_master][route_master=railway];);out body;',allow_empty=True)
     query('hx-logos.json',AREA+logos.query_body(),allow_empty=True)
+    query('hx-ferries.json',AREA+ferries.QUERY,allow_empty=True)
     fetch_surfaces()
     areas=read(TOOLS/'areas.json')
     # Combine adjacent windows in one Overpass set, deduplicating ways and nodes.
@@ -96,6 +97,8 @@ def publish(out):
         for i in range(0,len(raw),131072):
             files[f'{key}-{i//131072}.bin']=raw[i:i+131072]
     files.update(partition(out))
+    if Path('hx-ferries.json').exists():
+        files.update(ferries.build(read('hx-ferries.json')['elements']))
     if Path('hx-logos.json').exists():
         relations=[]
         for name in ('hx-train','hx-urban','hx-bus'):
@@ -120,6 +123,9 @@ def publish(out):
                 require(n==1,'missing logo manifest')
                 s,n=re.subn(r'const facilityCells=new Set\(\[[^\]]*\]\)',facilities.manifest(files),s)
                 require(n==1,'missing facility manifest')
+                districts=sorted(k[14:-5] for k in files if k.startswith('transit/water-'))
+                s,n=re.subn(r'const waterCells=new Set\(\[[^\]]*\]\)', 'const waterCells=new Set('+json.dumps(districts,separators=(',',':'))+')',s)
+                require(n==1,'missing ferry manifest')
         s,n=re.subn(r"(\.bin\?v=|const dataVersion='|app\.js\?v=)[\w-]+",lambda m:m[1]+version,s)
         require(n==(1 if p.suffix=='.js' else 2),'missing cache key')
         p.write_text(s,'utf8')

@@ -167,8 +167,9 @@ function routeData(rows,id,line){
   }
  }
  if(!paths.length&&!stops.length)throw Error('该关系暂无路径或站点数据');
- const color=tags.colour||tags.color||'';
- const ink=routeInk(/^(#[\da-f]{3}|#[\da-f]{6}|[a-z]+)$/i.test(color)&&CSS.supports('color',color)?color:line.color||'#3285ed').color;
+ let color=tags.colour||tags.color||'';
+ if(/^[0-9a-f]{6}$/i.test(color))color='#'+color;
+ const ink=routeInk(/^(#[\da-f]{3}|#[\da-f]{6}|[a-z]+)$/i.test(color)&&CSS.supports('color',color)?color:mode==='ferry'?'#2188bd':line.color||'#3285ed').color;
  return {paths,stops,bounds,ink,tags,mode}
 }
 function serviceButton(text,action){
@@ -195,8 +196,9 @@ async function selectRoute(stop,line,id){
   if(selectedRoute.showRail)requestPackets();
   if(paths.length){
    map.addSource(routeSource,{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:paths}}});
-   for(const [key,width,color] of [['service-halo',7,'#ffffff'],['service-line',4.5,ink]]){
-    map.addLayer({id:key,type:'line',source:routeSource,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':width}})
+   const boat=mode==='ferry';
+   for(const [key,width,color] of [['service-halo',boat?3.5:7,'#ffffff'],['service-line',boat?2:4.5,ink]]){
+    map.addLayer({id:key,type:'line',source:routeSource,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':width,...(boat?{'line-dasharray':[8/width,6/width]}:{})}})
    }
   }
   const ends=[tags.from||stops[0]?.name,tags.to||stops.at(-1)?.name].filter(Boolean);

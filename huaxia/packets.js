@@ -50,6 +50,13 @@ function packetWindow(){
   if(!textHidden&&z>=16.5&&groups.includes('e'))files.push('e-'+k);
   if(transitMode&&z>=14&&groups.includes('a'))files.push('a-'+k)
  }
+ if(transitMode&&z>=10.5&&!selectedRoute){
+  for(let x=Math.floor(b.getWest()/2);x<=Math.floor(b.getEast()/2);x++)
+  for(let y=Math.floor(b.getSouth()/2);y<=Math.floor(b.getNorth()/2);y++){
+   const k=x+'_'+y;
+   if(waterCells.has(k))files.push('water-'+k)
+  }
+ }
  return files.concat(logos)
 }
 // Build once per packet update, before viewport clipping. Cap the diameter
@@ -82,6 +89,7 @@ function stationGroups(stops){
 
 function materialize(){
  const custom=userMarks.visible(packets);
+ const piers=new Map();
  const routes={},tracks=[],stops=[],exits=[],shapes=[],seen=new Set(),areaIds=new Set(),areas=[];
  for(const [file,obj] of packets){
   if(file.startsWith('e-')){for(const row of obj)exits.push(row);continue}
@@ -96,7 +104,20 @@ function materialize(){
   }
   if(file.startsWith('f-')){areas.push(file);continue}
   if(file.startsWith('l-')||file.startsWith('u-'))continue;
-  const [rows,styles]=obj;
+  let [rows,styles]=obj;
+  if(file.startsWith('water-')){
+   if(!transitMode)continue;
+   for(const [id,x,y,name] of styles)piers.set(id,{id,p:[x,y],mode:'ferry',name,routes:[],terminals:[]});
+   rows=rows.map(([id,p,colors])=>{
+    const ids=(colors.length?colors:['']).map(color=>{
+     const key='water/'+color;
+     routes[key]={mode:'ferry',color:/^(#[0-9a-f]{3}|#[0-9a-f]{6}|[a-z]+)$/i.test(color)&&CSS.supports('color',color)?color:null};
+     return key
+    });
+    return [id,p,ids]
+   });
+   styles={}
+  }
   for(const i in styles){
    const [mode,color,ref,badge]=styles[i];routes[i]={mode,color,ref,badge}
   }
@@ -122,6 +143,11 @@ function materialize(){
    tracks.push({id,p,lines,box:[l,b,r,t]})
   }
  }
+ for(const stop of stops){
+  if(!piers.has(stop.id))continue;
+  stop.mode='ferry';piers.delete(stop.id)
+ }
+ stops.push(...piers.values());
  stops.sort((a,b)=>Number(a.mode==='tram')-Number(b.mode==='tram')||b.routes.length-a.routes.length);
  const branded=[];
  for(const {row,logo} of custom.pois.values())branded.push([...row,logo]);
@@ -197,7 +223,9 @@ async function loadWindow(force){
    let ctrl=dataRequests.get(file);
    if(!ctrl){
     ctrl=new AbortController();
-    ctrl.job=file.startsWith('u-')?userMarks.load(file,ctrl.signal):file.startsWith('l-')||file.startsWith('f-')?
+    ctrl.job=file.startsWith('water-')?
+      readBytes('transit/'+file+'.json?v='+dataVersion,ctrl.signal,b=>JSON.parse(new TextDecoder().decode(b))):
+      file.startsWith('u-')?userMarks.load(file,ctrl.signal):file.startsWith('l-')||file.startsWith('f-')?
       readBytes((file.startsWith('l-')?'logos/':'facilities/')+file.slice(2)+'.json?v='+dataVersion+'-14',ctrl.signal,b=>JSON.parse(new TextDecoder().decode(b))):
       data('transit/'+file,ctrl.signal);
     dataRequests.set(file,ctrl)

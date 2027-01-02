@@ -140,6 +140,10 @@ function groupDot(g,x,y,size){
 }
 
 
+function drawPier(g,s){
+ g.beginPath();g.arc(s.x,s.y,s.size/2,0,Math.PI*2);
+ g.fillStyle=s.color;g.fill();g.strokeStyle=s.rim;g.lineWidth=1;g.stroke()
+}
 function drawPlaceIcon(g,s){
  if(s.stop?.members)return groupDot(g,s.x,s.y,s.size);
  if(s.mode)return drawStopIcons(g,s.stop,s.x,s.y,s.size,true);
@@ -168,21 +172,21 @@ function poiRenderer(network){
   return !byBrand.get(name)?.some(p=>Math.hypot(p.a-a,p.b-b)<300)
  }).map(([kind,a,b,name])=>{
   const style=poiStyles[kind],min=style[0]+(!name&&kind!=='bus'?1:0);
-  return {kind,a,b,name,style,min}
+  return {kind,a,b,name,style,min:kind==='ferry'&&transitMode?12:min}
  }).sort((a,b)=>a.min-b.min||Number(!a.name)-Number(!b.name));
  // Road markers share the POI grid and the rail detail scale.
  const markers=brands.slice();
  for(const stop of network.stops){
   const [a,b]=stop.p,mode=stop.mode;
   if(!transitMode||mode==='bus'||mode==='ferry')
-   markers.push({a,b,stop,name:stop.name,mode,style:poiStyles[mode]||poiStyles.bus,min:mode==='bus'?15.5:mode==='ferry'?14.5:Math.min(splitZoom,stationZoom(b))})
+   markers.push({a,b,stop,name:stop.name,mode,style:poiStyles[mode]||poiStyles.bus,min:mode==='bus'?15.5:mode==='ferry'?(transitMode?12:14.5):Math.min(splitZoom,stationZoom(b))})
  }
  const merged=new Set();
  for(const stop of network.groups||[]){
   if(!stop.members||transitMode&&!['bus','ferry'].includes(stop.mode))continue;
   for(const s of stop.members)merged.add(s);
   const [a,b]=stop.p;
-  markers.push({a,b,stop,name:stop.name,mode:stop.mode,style:poiStyles[stop.mode]||poiStyles.bus,min:stop.mode==='bus'?15.5:14})
+  markers.push({a,b,stop,name:stop.name,mode:stop.mode,style:poiStyles[stop.mode]||poiStyles.bus,min:stop.mode==='bus'?15.5:transitMode&&stop.mode==='ferry'?12:14})
  }
  const byZoom=(a,b)=>a.min-b.min||Number(!!b.stop)-Number(!!a.stop)||Number(!a.name)-Number(!b.name);
  const all=markers.length?markers.concat(rows).sort(byZoom):rows;
@@ -206,28 +210,30 @@ function poiRenderer(network){
    if(z<splitZoom?merged.has(p.stop):p.stop?.members)continue;
    if(p.a<l||p.a>r||p.b<b||p.b>t)continue;
    const x=X(p.a,p.b),y=Y(p.a,p.b);
-   const size=p.mode||p.kind==='bus'||p.kind==='ferry'?station:base;
-   const half=p.stop?.members?size*.2+1:size/2;
-   const extent=half+(p.mode?iconSpan(p.stop,size)/2:0);
+   const pier=transitMode&&(p.mode||p.kind)==='ferry'&&(z<15||p.stop?.members);
+   const size=pier?Math.max(4.8,base*.34):p.mode||p.kind==='bus'||p.kind==='ferry'?station:base;
+   const half=pier?size/2:p.stop?.members?size*.2+1:size/2;
+   const extent=half+(!pier&&p.mode?iconSpan(p.stop,size)/2:0);
    if(x<extent||x>w-extent||y<half||y>h-half||(!p.mode&&!p.logo&&nearby(x,y)))continue;
    if(boxes.some(([u,v,k])=>Math.abs(v-y)<half+Math.max(13,station/2)&&Math.abs(u-x)<extent+k+3))continue;
-   const pin={x,y,p,extent,half};
+   const pin={x,y,p,extent,half,pier};
    cells.set(Math.floor(x/spacing)*10000+Math.floor(y/spacing),pin);
    pins.push(pin);boxes.push([x,y,extent+2]);
    if(p.kind==='bus'||p.kind==='ferry')p.stop??={p:[p.a,p.b],mode:p.kind,name:p.name};
    p.key??='poi/'+(p.stop?.id||p.kind+'/'+Math.round(p.a)+'/'+Math.round(p.b));
-   const s=placeSymbol(p.key,drawPlaceIcon,p.a/1e6,p.b/1e6,x,y);
+   const s=placeSymbol(p.key+(pier?'/pier':''),pier?drawPier:drawPlaceIcon,p.a/1e6,p.b/1e6,x,y);
+   if(pier){s.color=dark?'#4ba8db':'#2188bd';s.rim=dark?'#16293d':'#fff'}
    s.logo=p.logo||p.stop?.logo;s.mode=p.mode;s.style=p.style;s.size=size;
    s.stop=p.stop;s.hitWidth=Math.max(16,extent);s.hitHeight=Math.max(16,half)
   }
-  for(const {x,y,p,extent,half} of pins){
+  for(const {x,y,p,extent,half,pier} of pins){
    if(!p.name||!p.mode&&seen.has(p.name))continue;
    const k=g.measureText(p.name).width/2+3;
    if(k>Math.min(w/2,120))continue;
    const off=k+extent+3;
-   for(const [u,v] of [[x+off,y],[x-off,y],[x,y+half+12],[x,y-half-12]]){
+   for(const [u,v] of pier?[[x,y+half+12],[x,y-half-12],[x+off,y],[x-off,y]]:[[x+off,y],[x-off,y],[x,y+half+12],[x,y-half-12]]){
     if(u<k||u>w-k||v<10||v>h-10)continue;
-    if(boxes.some(([a,b,c])=>Math.abs(a-u)<k+c&&Math.abs(b-v)<Math.max(19,station/2+10)))continue;
+    if(boxes.some(([a,b,c])=>!(pier&&a===x&&b===y)&&Math.abs(a-u)<k+c&&Math.abs(b-v)<Math.max(19,station/2+10)))continue;
     const slot=u>x?'r':u<x?'l':v>y?'b':'t';
     const s=placeSymbol(p.key+'/'+slot,drawName,p.a/1e6,p.b/1e6,x,y,u,v);
     s.stop=p.stop;s.hitWidth=k;s.hitHeight=10;

@@ -75,6 +75,11 @@ function transitClipper(w,h){
 function strokeTracks(g,{runs,halo,background}){
  g.save();g.lineCap=g.lineJoin='round';
  for(const border of (background?[false]:[true,false]))for(const run of runs){
+  if(run.ferry){
+   if(border)continue;
+   g.setLineDash([5,4]);g.lineWidth=run.width;g.strokeStyle=run.ink.color;
+   g.globalAlpha=.96;g.stroke(run.path);g.setLineDash([]);continue
+  }
   g.lineWidth=run.width+(border?Math.min(1.1,run.width*.35):0);g.strokeStyle=border?halo:run.ink.color;
   g.globalAlpha=background ? .3 : border ? .40 : 1;g.stroke(run.path)
  }
@@ -303,7 +308,9 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen,background=false,linesO
  const badges=!linesOnly&&!background&&z>=14.5?[]:null;
  const runs=[],clip=map.getPitch()>0?transitClipper(w,h):p=>[p];
  for(const track of tracks){
-  const source=track.p,limit=z<15?2:4;
+  const ferry=routes[track.lines[0]]?.mode==='ferry';
+  if(ferry&&(background||!transitMode||z<10.5))continue;
+  const source=track.p,limit=ferry&&z<14?1:z<15?2:4;
   const lines=track.lines.length<=limit?track.lines:track.lines.slice(0,limit);
   if(!lines.length)continue;
   for(const p of clip(source)){
@@ -315,10 +322,11 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen,background=false,linesO
    if(points.length<2||points.every(p=>p[0]<-24)||points.every(p=>p[0]>w+24)||points.every(p=>p[1]<-24)||points.every(p=>p[1]>h+24))continue;
    // Orient neighbouring tracks alike to keep stripe order stable.
    if(source[0]>source.at(-2))points.reverse();
-   if(badges)routeAnchors(badges,points,track,lines,routes,w,h,dark);
+   if(!ferry&&badges)routeAnchors(badges,points,track,lines,routes,w,h,dark);
    lines.forEach((id,i)=>{
     const line=routes[id],tram=line.mode==='tram';
-    const width=routeWidth(z,tram,lines.length);
+    const width=ferry?Math.min(1.45,.75+Math.max(0,z-12)*.1):routeWidth(z,tram,lines.length);
+    const color=ferry?(z>=14&&line.color||(dark?'#4ba8db':'#2188bd')):line.color;
     const shift=(i-(lines.length-1)/2)*width;
     const path=new Path2D();
     points.forEach(([x,y],j)=>{
@@ -326,11 +334,11 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen,background=false,linesO
      const u=x-dy/len*shift,v=y+dx/len*shift;
      if(j)path.lineTo(u,v);else path.moveTo(u,v)
     });
-    runs.push({path,width,ink:routeInk(line.color),tram,id})
+    runs.push({path,width,ink:routeInk(color),tram,id,ferry})
    })
   }
  }
- runs.sort((a,b)=>Number(a.tram)-Number(b.tram)||a.id-b.id);
+ runs.sort((a,b)=>Number(b.ferry)-Number(a.ferry)||Number(a.tram)-Number(b.tram)||a.id-b.id);
  railFrame={runs,halo,z,badges,background};
  if(linesOnly||background){g.restore();return}
  g.globalAlpha=1;
