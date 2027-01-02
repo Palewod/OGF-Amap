@@ -38,7 +38,8 @@ function routeInk(source){
 function transitClipper(w,h){
  const M=maplibregl.MercatorCoordinate;
  const corner=(x,y)=>M.fromLngLat(map.unproject([x,y]));
- const quad=[corner(-32,-32),corner(w+32,-32),corner(w+32,h+32),corner(-32,h+32)];
+ const top=groundTop(h);
+ const quad=[corner(-32,top),corner(w+32,top),corner(w+32,h+32),corner(-32,h+32)];
  const edges=quad.map((a,i)=>{
   const b=quad[(i+1)%4];
   return p=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x)

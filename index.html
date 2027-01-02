@@ -143,7 +143,7 @@ button,input,header,aside,footer,nav,dialog,#stationCard,a,.maplibregl-ctrl{touc
 <header><div><strong>OGAP 地图</strong><button id="fold" title="切换侧栏" aria-label="切换侧栏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM10 4v16"/></svg></button></div><button id="search" title="搜索" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0"/></svg><span>搜索</span></button>
 <button id="drawTools" aria-label="绘图" title="绘图" aria-haspopup="dialog" aria-controls="drawing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4M13 21h8"/></svg><span>绘图</span></button></header>
 <button id="themes" title="切换外观"></button>
-<aside><button id="tilt" hidden style="font:bold 15px var(--mapfont)" title="切换三维建筑预览">3D</button><button title="放大" id="plus">+</button><button title="缩小" id="minus">−</button></aside>
+<aside><button id="tilt" hidden style="font:bold 15px var(--mapfont)" title="切换 2D / 3D，右键或双指上下拖动调整倾角">3D</button><button title="放大" id="plus">+</button><button title="缩小" id="minus">−</button></aside>
 <button title="指北并恢复俯视" id="north">北</button>
 <footer><button id="pos" title="定位坐标">全球</button></footer>
 <nav id="layers" hidden aria-label="地图图层">
@@ -194,8 +194,8 @@ function finishStartup(){
  }
 }
 </script>
-<script src="logo-rules.js?v=m15"></script><script src="custom-marks.js?v=m15"></script><script src="packets.js?v=m32"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m31"></script>
-<script src="national.js?v=m31"></script><script src="icons.js?v=m21"></script><script src="transit.js?v=m32"></script><script>
+<script src="logo-rules.js?v=m15"></script><script src="custom-marks.js?v=m15"></script><script src="packets.js?v=m33"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m31"></script>
+<script src="national.js?v=m33"></script><script src="icons.js?v=m21"></script><script src="transit.js?v=m33"></script><script>
 const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
 
 const blocks=new Map(),blockSize=131072;
@@ -281,7 +281,7 @@ const portrait=innerHeight>innerWidth*1.32;
 const view=hasCamera?{}:portrait?
  {center:[149.61,17.035],zoom:Math.min(4.35,Math.log2((innerWidth-32)*360/(20*512)))}:
  {bounds:countryExtent,fitBoundsOptions:{padding:overviewPadding()}};
-const map=new maplibregl.Map({container:'map',hash:true,...view,maxZoom:22,
+const map=new maplibregl.Map({container:'map',hash:true,...view,maxZoom:22,maxPitch:85,
  pixelRatio:pixelScale,maxTileCacheSize:mobile?42:80,canvasContextAttributes:{antialias:!mobile},
  renderWorldCopies:false,style});
 map.on('style.load',()=>{
@@ -289,8 +289,8 @@ map.on('style.load',()=>{
  addDetails()
 });
 map.on('zoomend',addDetails);
-preferDetailedBuildings(map);map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+setupPerspective(map);preferDetailedBuildings(map);map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
-<script src="fflate.js?v=082"></script><script src="station.js?v=m28"></script><script src="app.js?v=0a25972cb1c422a4&ui=m32"></script></html>
+<script src="fflate.js?v=082"></script><script src="station.js?v=m28"></script><script src="app.js?v=0a25972cb1c422a4&ui=m33"></script></html>
 
 

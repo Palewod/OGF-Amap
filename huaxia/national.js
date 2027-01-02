@@ -166,7 +166,7 @@ function preferDetailedBuildings(map){
  }
  function schedule(){
   if(map.getZoom()<14||map.isMoving())return;
-  clearTimeout(pending);pending=setTimeout(update,100)
+  clearTimeout(pending);pending=setTimeout(update,map.getPitch()>60?240:100)
  }
  map.on('moveend',schedule);
  map.on('moveend',()=>{if(map.getZoom()<14&&last){map.setFilter('hx-buildings',null);last=''}});
@@ -208,4 +208,81 @@ function recoverTiles(){
   else map.refreshTiles(id)
  }
  missingTiles.clear()
+}
+
+// Bound ground overlays to the near field, even when the sky is visible.
+// Limit the depth of the overlay trapezoid to four centre distances.
+function groundTop(h){
+ const rad=Math.PI/180;
+ return Math.max(-32,h*(.5-.375/(Math.tan(map.getVerticalFieldOfView()*rad/2)*Math.tan(map.getPitch()*rad))))
+}
+function groundBounds(){
+ if(map.getPitch()<=60)return map.getBounds();
+ const w=innerWidth,h=innerHeight,y=groundTop(h);
+ const bounds=new maplibregl.LngLatBounds();
+ for(const p of [[0,y],[w,y],[0,h],[w,h]])bounds.extend(map.unproject(p));
+ return bounds
+}
+function skyColors(dark){
+ return {'sky-color':dark?'#101d31':'#dce8ea','horizon-color':dark?'#33455d':'#f0f4f3',
+  'fog-color':dark?'#314157':'#eef2f2','sky-horizon-blend':.32,'horizon-fog-blend':.12,'fog-ground-blend':.15}
+}
+function setupPerspective(map){
+ // Keep MapLibre's gesture recognition, pointer capture and cancellation.
+ // Its Mercator helper normally anchors pans at the pointer, even in the sky.
+ function gestures(){
+  const helper=map.cameraHelper;
+  if(helper?.handleMapControlsPan&&helper.handlePanInertia){
+   const pan=helper.handleMapControlsPan,inertia=helper.handlePanInertia;
+   helper.handleMapControlsPan=function(event,tr,anchor){
+    const mix=Math.min(1,(tr.pitch-60)/12);
+    if(mix<=0)return pan.call(this,event,tr,anchor);
+    const p=event.around,mid=tr.centerPoint;
+    if(event.panDelta&&!event.zoomDelta&&!event.pitchDelta&&!event.bearingDelta){
+     const d=event.panDelta;
+     const y=Math.max(p.y,mid.y+tr.height*.17+Math.max(0,d.y));
+     const at=p.clone();at.x+=(mid.x-p.x)*mix;at.y+=(y-p.y)*mix;
+     tr.setLocationAtPoint(tr.screenPointToLocation(at.sub(d)),at);
+    }else if(!event.pitchDelta&&p.y>=groundTop(tr.height)+tr.height*.08){
+     pan.call(this,event,tr,anchor)
+    }
+   };
+   helper.handlePanInertia=function(offset,tr){
+    if(tr.pitch>60){
+     const scale=Math.min(1,tr.height*.06/Math.max(1,offset.mag()));
+     offset=offset.mult(scale);
+     offset.y*=Math.cos(tr.pitch*Math.PI/180)*2
+    }
+    return inertia.call(this,offset,tr)
+   }
+  }
+ }
+ map.on('style.load',gestures);
+ // Keep the near plane just short of the ground at the bottom of the screen.
+ // Let the renderer recompute its far plane when the camera changes.
+ function clip(){
+  const tr=map.transform;
+  if(!tr.overrideNearFarZ||!tr.clearNearFarZOverride)return;
+  const near=tr.height*(.02+.016*(tr.pitch-70));
+  if(tr.pitch>70&&tr.nearZ===near)return;
+  if(!tr.autoCalculateNearFarZ)tr.clearNearFarZOverride();
+  if(tr.pitch>70){
+   tr.overrideNearFarZ(near,tr.farZ)
+  }
+ }
+ map.on('move',clip);
+ map.on('resize',clip);
+ map.on('style.load',clip);
+ let steep=false,hadDetails=false;
+ function detail(){
+  const next=map.getPitch()>(steep?59:63);
+  if(next===steep&&(!next||hadDetails===detailed))return;
+  hadDetails=detailed;
+  steep=next;
+  if(steep)map.setSourceTileLodParams(10,mobile?1.35:2);
+  else map.setSourceTileLodParams(9.314,3)
+ }
+ map.on('pitch',detail);
+ map.on('style.load',detail);
+ map.on('zoomend',detail)
 }

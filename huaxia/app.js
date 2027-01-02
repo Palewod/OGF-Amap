@@ -58,6 +58,7 @@ function renderSymbols(layout){
  g.clearRect(0,0,width,height);
  stationHits.length=0;
  if(railFrame)strokeTracks(g,railFrame);
+ const topEdge=groundTop(height);
  let animating=false;
  for(const [key,s] of labelFades){
   const show=s.layout===layoutId;
@@ -79,11 +80,11 @@ function renderSymbols(layout){
   s.alpha=p*p*(3-2*p);
   if(!show&&!p){labelFades.delete(key);continue}
   if(!show||p<1)animating=true;
-  if(!show){g.globalAlpha=s.alpha;s.draw(g,s)}
+  if(!show&&s.y>=topEdge){g.globalAlpha=s.alpha;s.draw(g,s)}
  }
  // Exits never reserve collision space or receive taps.
  for(const s of placedLabels){
-  if(!s.alpha)continue;
+  if(!s.alpha||s.y<topEdge)continue;
   g.globalAlpha=s.alpha;
   s.draw(g,s);
   if(s.stop&&s.alpha>=.25)stationHit(s.stop,s.x,s.y,s.hitWidth,s.hitHeight)
@@ -96,6 +97,7 @@ function renderSymbols(layout){
 // pairs instead of retaining feature geometries during the next gesture.
 let streetLabels=[],streetDirty=true;
 function collectStreets(z){
+ if(map.getPitch()>72)return [];
  const result=[],priority={motorway:1,trunk:1,primary:1,secondary:2,tertiary:2,minor:3,service:4};
  const w=innerWidth,h=innerHeight,limit=mobile?48:120;
  function collect(arrow){
@@ -226,7 +228,7 @@ function paintLabels(){
   const rect=el.getBoundingClientRect();
   for(let y=rect.top;y<=rect.bottom+8;y+=14)boxes.push([rect.left+rect.width/2,y,rect.width/2+4])
  }
- const bounds=map.getBounds(),l=bounds.getWest()*1e6,r=bounds.getEast()*1e6,b=bounds.getSouth()*1e6,t=bounds.getNorth()*1e6;
+ const bounds=groundBounds(),l=bounds.getWest()*1e6,r=bounds.getEast()*1e6,b=bounds.getSouth()*1e6,t=bounds.getNorth()*1e6;
  let lastX,lastY,pt;
  const project=(x,y)=>{if(lastX!==x||lastY!==y){lastX=x;lastY=y;pt=map.project([x/1e6,y/1e6])}return pt};
  const X=(x,y)=>project(x,y).x,Y=(x,y)=>project(x,y).y;
@@ -271,7 +273,7 @@ let roadFrame=0, roadTimer=0, nextRoadDraw=0;
 function scheduleRoads(immediate){
  if(immediate){clearTimeout(roadTimer);roadTimer=0;nextRoadDraw=0}
  if(roadFrame||roadTimer||map.isMoving()||document.hidden)return;
- if(map.getZoom()<roadZoom){releaseRoads();return}
+ if(map.getZoom()<roadZoom||map.getPitch()>65){releaseRoads();return}
  const wait=nextRoadDraw-performance.now();
  if(wait>0){
   roadTimer=setTimeout(()=>{roadTimer=0;scheduleRoads(false)},wait);
@@ -279,7 +281,7 @@ function scheduleRoads(immediate){
  }
  roadFrame=requestAnimationFrame(()=>{
   roadFrame=0;
-  if(map.isMoving()||map.getZoom()<roadZoom||!map.getSource('openmaptiles'))return;
+  if(map.isMoving()||map.getZoom()<roadZoom||map.getPitch()>65||!map.getSource('openmaptiles'))return;
   if(typeof transport==='undefined'){loadRoadRenderer();return}
   drawOnlineRoads();
   nextRoadDraw=performance.now()+80
@@ -304,7 +306,7 @@ function refresh(cameraOrStyle=true){
  if(streetDirty&&map.getLayer('hx-transportation_name')){
   streetDirty=false;streetLabels=collectStreets(z)
  }
- const unique=new Map(),bounds=map.getBounds();
+ const unique=new Map(),bounds=groundBounds();
  landNames=[];
  if(z>=11&&hasSurfaces){
   const ids=new Set();
@@ -363,11 +365,12 @@ function roadOpacity(){
   if(map.getLayer(id))map.setLayoutProperty(id,'visibility',transitMode?'visible':'none')
  }
  for(const id of ['street','major','avenue','hx-major','hx-street','hx-avenue']){
-  if(map.getLayer(id))map.setPaintProperty(id,'line-opacity',transitMode?.84:['interpolate',['linear'],['zoom'],16,1,17,.22])
+  if(map.getLayer(id))map.setPaintProperty(id,'line-opacity',transitMode?.84:map.getPitch()>65?1:['interpolate',['linear'],['zoom'],16,1,17,.22])
  }
 }
 function applyTheme(){
  const dark=theme==='dark';
+ map.setSky(skyColors(dark));
  document.body.classList.toggle('light',!dark);$('themes').textContent=dark?'☼':'☾';
  $('themes').title=dark?'切换到明亮模式':'切换到暗色模式';
  for(const [id,key,ink] of paints)map.setPaintProperty(id,key,dark?ink:palette[id]);
@@ -447,6 +450,14 @@ $('retryTransit').onclick=()=>requestPackets(true);
 map.on('click',pickStation);
 map.on('movestart',()=>{if(!selectedRoute)closeStation()});
 map.on('move',labels);
+let vectorRoads=map.getPitch()>65;
+map.on('pitch',()=>{
+ const next=map.getPitch()>65;
+ if(next===vectorRoads)return;
+ vectorRoads=next;
+ if(next)releaseRoads();
+ if(map.getLayer('hx-street'))roadOpacity()
+});
 map.on('moveend',()=>{streetDirty=true;update();refresh();requestPackets();if(missingTiles.size)recoverTiles()});
 map.on('resize',()=>{streetDirty=true;labels();refresh();requestPackets()});
 map.on('rotate',update);

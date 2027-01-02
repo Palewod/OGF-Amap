@@ -37,7 +37,7 @@ function packetWindow(){
  if(!need&&(textHidden||z<14))return [];
  if(z<9)return ['overview'];
  if(!textHidden&&z>=14)userMarks.start();
- const b=map.getBounds(),files=[],logos=[];
+ const b=groundBounds(),files=[],logos=[];
  for(let x=Math.floor(2*b.getWest());x<=Math.floor(2*b.getEast());x++)
  for(let y=Math.floor(2*b.getSouth());y<=Math.floor(2*b.getNorth());y++){
   const k=x+'_'+y,groups=cellIndex?.[k];
