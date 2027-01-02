@@ -52,12 +52,24 @@ function drawName(g,s){
  g.font=s.font;g.lineWidth=s.outline;g.strokeStyle=s.halo;g.fillStyle=s.color;
  g.strokeText(s.name,s.x,s.y);g.fillText(s.name,s.x,s.y)
 }
+// Keep the skyline free of annotations. Use the geographic anchor so the
+// label and its icon fade together even when collision placement offsets them.
+function skylineMix(){return Math.min(1,Math.max(0,(map.getPitch()-60)/25))}
 function renderSymbols(layout){
  const g=$('labels').getContext('2d'),now=performance.now(),reduced=motionPreference.matches;
  const width=innerWidth,height=innerHeight;
  g.clearRect(0,0,width,height);
  stationHits.length=0;
- if(railFrame)strokeTracks(g,railFrame);
+ const tilt=skylineMix(),edge=height*tilt*.51;
+ if(railFrame){
+  strokeTracks(g,railFrame);
+  if(tilt>0){
+   g.save();
+   const fade=g.createLinearGradient(0,height*.43*tilt,0,height*(.43*tilt+.21));
+   fade.addColorStop(0,'rgba(0,0,0,'+tilt+')');fade.addColorStop(1,'rgba(0,0,0,'+(.32*tilt)+')');
+   g.globalCompositeOperation='destination-out';g.fillStyle=fade;g.fillRect(0,0,width,height);g.restore()
+  }
+ }
  const topEdge=groundTop(height);
  let animating=false;
  for(const [key,s] of labelFades){
@@ -77,7 +89,8 @@ function renderSymbols(layout){
   }
   s.time=now;s.visible=show;
   const p=s.progress;
-  s.alpha=p*p*(3-2*p);
+  const depth=tilt&&!selectedRoute?Math.min(1,Math.max(0,(s.y-s.dy-edge)/(height*.10))):1;
+  s.alpha=p*p*(3-2*p)*(1-tilt+tilt*depth);
   if(!show&&!p){labelFades.delete(key);continue}
   if(!show||p<1)animating=true;
   if(!show&&s.y>=topEdge){g.globalAlpha=s.alpha;s.draw(g,s)}
@@ -228,13 +241,14 @@ function paintLabels(){
   const rect=el.getBoundingClientRect();
   for(let y=rect.top;y<=rect.bottom+8;y+=14)boxes.push([rect.left+rect.width/2,y,rect.width/2+4])
  }
+ const tilt=skylineMix(),labelZoom=z-tilt*2.5;
  const bounds=groundBounds(),l=bounds.getWest()*1e6,r=bounds.getEast()*1e6,b=bounds.getSouth()*1e6,t=bounds.getNorth()*1e6;
  let lastX,lastY,pt;
  const project=(x,y)=>{if(lastX!==x||lastY!==y){lastX=x;lastY=y;pt=map.project([x/1e6,y/1e6])}return pt};
  const X=(x,y)=>project(x,y).x,Y=(x,y)=>project(x,y).y;
  if((selectedRoute?selectedRoute.showRail:transitMode)&&z>=3){
   const tracks=network.tracks.filter(q=>q.box[0]<=r&&q.box[2]>=l&&q.box[1]<=t&&q.box[3]>=b);
-  const stops=textHidden||selectedRoute||z<11.5?[]:(z<splitZoom&&network.groups||network.stops).filter(({mode,p:[x,y]})=>mode!=='bus'&&mode!=='ferry'&&x>=l&&x<=r&&y>=b&&y<=t);
+  const stops=textHidden||selectedRoute||z<11.5?[]:(labelZoom<splitZoom&&network.groups||network.stops).filter(({mode,p:[x,y]})=>mode!=='bus'&&mode!=='ferry'&&x>=l&&x<=r&&y>=b&&y<=t);
   c.save();drawTransit(c,{...network,tracks,stops},X,Y,w,h,z,dark,boxes,seen,!!selectedRoute,textHidden);c.restore()
  }
  if(textHidden){renderSymbols(true);return}
@@ -242,9 +256,10 @@ function paintLabels(){
   serviceLabels(c,boxes,w,h,dark);
   renderSymbols(true);return
  }
- if(z>=16.5&&network.exits?.length)placeExits(c,network.exits,X,Y,w,h,z,boxes);
+ if(labelZoom>=16.5&&network.exits?.length)placeExits(c,network.exits,X,Y,w,h,z,boxes);
  if(railFrame?.badges)placeRouteBadges(c,railFrame.badges,boxes);
- paintPois(c,X,Y,w,h,z,dark,boxes,seen,l,r,b,t,!transitMode);
+ paintPois(c,X,Y,w,h,labelZoom,dark,boxes,seen,l,r,b,t,!transitMode,tilt);
+ if(tilt>.72&&z>=12){renderSymbols(true);return}
  // City collision decisions are stable for a settled camera. Reproject
  // accepted labels during gestures; rebuild priorities on the next tile batch.
  const compact=z<7,layout=compact&&cityLayout;

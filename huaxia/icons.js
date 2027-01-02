@@ -190,7 +190,7 @@ function poiRenderer(network){
  }
  const byZoom=(a,b)=>a.min-b.min||Number(!!b.stop)-Number(!!a.stop)||Number(!a.name)-Number(!b.name);
  const all=markers.length?markers.concat(rows).sort(byZoom):rows;
- return function(g,X,Y,w,h,z,dark,boxes,seen,l,r,b,t,road=false){
+ return function(g,X,Y,w,h,z,dark,boxes,seen,l,r,b,t,road=false,tilt=0){
   if(z<12)return;
   const base=poiDiameter(z),station=stopDiameter(base);
   const spacing=z<16?66:z<17?54:z<18?46:34;
@@ -210,6 +210,7 @@ function poiRenderer(network){
    if(z<splitZoom?merged.has(p.stop):p.stop?.members)continue;
    if(p.a<l||p.a>r||p.b<b||p.b>t)continue;
    const x=X(p.a,p.b),y=Y(p.a,p.b);
+   if(y<h*tilt*.64)continue;
    const pier=transitMode&&(p.mode||p.kind)==='ferry'&&(z<15||p.stop?.members);
    const size=pier?Math.max(4.8,base*.34):p.mode||p.kind==='bus'||p.kind==='ferry'?station:base;
    const half=pier?size/2:p.stop?.members?size*.2+1:size/2;

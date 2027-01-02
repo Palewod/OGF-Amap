@@ -127,6 +127,8 @@ button,input,header,aside,footer,nav,dialog,#stationCard,a,.maplibregl-ctrl{touc
 #drawing svg{width:20px;height:20px;color:#299aff}
 @media(max-width:640px){#drawing{inset:10px auto auto 10px}body.folded #drawing{left:78px;width:min(282px,calc(100vw - 136px))}}
 #layerMenu img{touch-action:manipulation}
+#skyHint{display:block;font-size:11px;opacity:.75;margin:4px 2px 0}
+#skyRange{width:100%;cursor:pointer}
 #layerMenu #textToggle{align-items:center;min-height:44px;margin:6px 0 -5px;padding:4px 2px 0;border-top:1px solid var(--rim);font-size:14px;font-weight:600;cursor:pointer}
 #layerMenu #hideText{appearance:none;-webkit-appearance:none;width:42px;height:24px;margin:0;border-radius:15px;background:#8291a480;cursor:pointer}
 #hideText:checked{background:#087bf7!important}
@@ -153,6 +155,9 @@ button,input,header,aside,footer,nav,dialog,#stationCard,a,.maplibregl-ctrl{touc
 <button id="transit"><img alt="" src="transit-thumb.png">公共交通</button></div>
 <button hidden id="retryTransit" style="width:100%;min-height:44px">重新加载交通数据</button>
 <button id="online">全境</button><label for="iconSize">图标大小<output id="sizeText">16 px</output></label><input type="range" id="iconSize" min="12" max="26" value="16">
+<label for="skyRange">渲染视距<output id="skyValue">标准</output></label>
+<input type="range" id="skyRange" min="0" max="3" value="1" step="1" autocomplete="off" aria-describedby="skyHint">
+<small id="skyHint">大倾角下生效，远景更耗性能</small>
 <label id="textToggle">隐藏文字<input type="checkbox" role="switch" id="hideText" autocomplete="off"></label></section></nav>
 <div id="mapLoading" role="status" aria-live="polite">
  <span class="progressRing" role="progressbar" aria-label="地图加载进度"></span>
@@ -195,7 +200,7 @@ function finishStartup(){
 }
 </script>
 <script src="logo-rules.js?v=m15"></script><script src="custom-marks.js?v=m15"></script><script src="packets.js?v=m34"></script><script src="maplibre-gl.js?v=hx5"></script><script src="pmtiles.js?v=hx5"></script><script src="roads.js?v=m31"></script>
-<script src="national.js?v=m33"></script><script src="icons.js?v=m34"></script><script src="transit.js?v=m34"></script><script>
+<script src="national.js?v=m35"></script><script src="icons.js?v=m35"></script><script src="transit.js?v=m35"></script><script>
 const $=id=>document.getElementById(id),protocol=new pmtiles.Protocol();
 
 const blocks=new Map(),blockSize=131072;
@@ -291,6 +296,6 @@ map.on('style.load',()=>{
 map.on('zoomend',addDetails);
 setupPerspective(map);preferDetailedBuildings(map);map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 </script>
-<script src="fflate.js?v=082"></script><script src="station.js?v=m34"></script><script src="app.js?v=0a25972cb1c422a4&ui=m33"></script></html>
+<script src="fflate.js?v=082"></script><script src="station.js?v=m34"></script><script src="app.js?v=0a25972cb1c422a4&ui=m35"></script></html>
 
 

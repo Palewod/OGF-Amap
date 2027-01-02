@@ -273,14 +273,46 @@ function setupPerspective(map){
  map.on('move',clip);
  map.on('resize',clip);
  map.on('style.load',clip);
- let steep=false,hadDetails=false;
- function detail(){
+ const slider=document.getElementById('skyRange'),value=document.getElementById('skyValue');
+ const names=['近','标准','远','超远'];
+ let level=1,steep=false,hadDetails=false;
+ try{
+  const saved=Number(localStorage.getItem('ogap.skyRange')??1);
+  if(names[saved])level=saved
+ }catch{}
+ slider.value=level;
+ function preview(){
+  value.textContent=names[slider.value];
+  slider.setAttribute('aria-valuetext',value.textContent)
+ }
+ preview();
+ slider.oninput=preview;
+ // Only commit on release. A drag should not generate a burst of tile requests.
+ slider.onchange=()=>{
+  preview();level=Number(slider.value);
+  try{localStorage.setItem('ogap.skyRange',slider.value)}catch{}
+  if(steep)detail(true)
+ };
+ function detail(force){
   const next=map.getPitch()>(steep?59:63);
-  if(next===steep&&(!next||hadDetails===detailed))return;
+  if(force!==true&&next===steep&&(!next||hadDetails===detailed))return;
   hadDetails=detailed;
   steep=next;
-  if(steep)map.setSourceTileLodParams(10,mobile?1.35:2);
-  else map.setSourceTileLodParams(9.314,3)
+  if(!steep){map.setSourceTileLodParams(9.314,3);return}
+  map.setSourceTileLodParams(10,mobile?1.35:2);
+  // Shift the distance at which building tiles drop a level of detail.
+  // Retain full foreground resolution and never request beyond the source zoom.
+  const bias=(mobile?[-1.7,0,1.45,2.35]:[-2,0,2.1,3.45])[level];
+  if(!bias)return;
+  for(const id of [nation,'openmaptiles']){
+   const source=map.getSource(id),lod=source?.calculateTileZoom;
+   if(!lod)continue;
+   source.calculateTileZoom=(z,d,h,r,fov)=>{
+    const base=lod(z,d,h,r,fov);
+    const weight=Math.min(1,Math.max(0,(d/r-.15)*2.5));
+    return base+Math.min(Math.max(0,Math.min(z-1,14.5)-base),bias*weight)
+   }
+  }
  }
  map.on('pitch',detail);
  map.on('style.load',detail);

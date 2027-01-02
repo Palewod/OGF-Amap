@@ -305,7 +305,8 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen,background=false,linesO
  const {routes,tracks,stops}=network;
  const halo=dark?'#142338':'#f9fcff';
  g.save();g.lineCap=g.lineJoin='round';
- const badges=!linesOnly&&!background&&z>=14.5?[]:null;
+ const tilt=skylineMix();
+ const badges=tilt<.65&&!linesOnly&&!background&&z>=14.5?[]:null;
  const runs=[],clip=map.getPitch()>0?transitClipper(w,h):p=>[p];
  for(const track of tracks){
   const ferry=routes[track.lines[0]]?.mode==='ferry';
@@ -349,9 +350,10 @@ function drawTransit(g,network,X,Y,w,h,z,dark,boxes,seen,background=false,linesO
  const labels=[];
  for(const stop of pins){
   const tier=stopTier(stop,z);if(!tier)continue;
-  const small=!!stop.members||tier<3;
+  const small=tilt>.65||!!stop.members||tier<3;
   const px=X(...stop.p)/factor,py=Y(...stop.p)/factor,tram=stop.mode==='tram';
-  if(px<0||px>w||py<0||py>h)continue;
+  if(px<0||px>w||py<h*tilt*.51||py>h)continue;
+  if(tilt>.65&&labels.some(q=>Math.abs(px-q.x)<52&&Math.abs(py-q.y)<30))continue;
   const radius=small?size*.2+1.5:size/2+2.5;
   const extent=radius+(small?0:iconSpan(stop,size)/2);
   let x=px,y=py;
